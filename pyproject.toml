@@ -23,8 +23,8 @@ dev = ["mypy>=1.8.0", "pandas-stubs>=2.0.0", "pytest>=7.0.0"]
 preview = ["Pillow>=10.0.0,<12", "playwright"]
 
 [project.urls]
-Homepage = "https://felixsavedra-1.github.io/vero/"
-Repository = "https://github.com/Felixsavedra-1/vero"
+Homepage = "https://felixsavedra-1.github.io/vero-portfolio-tracker/"
+Repository = "https://github.com/Felixsavedra-1/vero-portfolio-tracker"
 
 [project.scripts]
 portfolio = "vero.__main__:main"

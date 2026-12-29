@@ -24,8 +24,8 @@ from vero import dashboard  # noqa: E402
 from vero.demo import demo_closes, demo_payload, print_brief  # noqa: E402
 from vero.term import Theme  # noqa: E402
 
-URL     = "https://felixsavedra-1.github.io/vero/"
-REPO    = "https://github.com/Felixsavedra-1/vero"
+URL     = "https://felixsavedra-1.github.io/vero-portfolio-tracker/"
+REPO    = "https://github.com/Felixsavedra-1/vero-portfolio-tracker"
 INSTALL = f"pipx install git+{REPO}.git"
 SUMMARY = "Your portfolio in one command: a daily brief in the terminal and a 3D dashboard, private to your computer."
 ICON    = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230a0a0a'/>"

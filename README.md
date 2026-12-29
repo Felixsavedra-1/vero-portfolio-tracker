@@ -5,13 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Felixsavedra-1/vero/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Felixsavedra-1/vero/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0A0B" alt="Test status"></a>
+  <a href="https://github.com/Felixsavedra-1/vero-portfolio-tracker/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Felixsavedra-1/vero-portfolio-tracker/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0A0B" alt="Test status"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python_3.11+-0A0A0B?style=flat-square&logo=python" alt="Python 3.11 or newer"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square&labelColor=0A0A0B" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://felixsavedra-1.github.io/vero/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch.gif"><img src="docs/launch-light.gif" width="102" alt="Launch the live demo"></picture><br>
+  <a href="https://felixsavedra-1.github.io/vero-portfolio-tracker/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch.gif"><img src="docs/launch-light.gif" width="102" alt="Launch the live demo"></picture><br>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch-text.svg"><img src="docs/launch-text-light.svg" width="220" alt="click to launch"></picture></a><br>
   <sub>live demo and setup guide</sub>
 </p>
@@ -22,10 +22,10 @@
 
 ## Quick start
 
-Open the [live page](https://felixsavedra-1.github.io/vero/), or install it yourself with [pipx](https://pipx.pypa.io/stable/installation/):
+Open the [live page](https://felixsavedra-1.github.io/vero-portfolio-tracker/), or install it yourself with [pipx](https://pipx.pypa.io/stable/installation/):
 
 ```bash
-pipx install git+https://github.com/Felixsavedra-1/vero.git
+pipx install git+https://github.com/Felixsavedra-1/vero-portfolio-tracker.git
 
 portfolio init    # add your investments; nothing is saved until you confirm
 brief             # terminal report, then the dashboard
