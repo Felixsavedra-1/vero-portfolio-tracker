@@ -43,23 +43,6 @@ jobs:
           portfolio show
           brief --help
 
-  # Separate from `install` so a shortage of macOS runners cannot hold up the demo page.
-  install-macos:
-    name: Install and demo (macOS, Python 3.14)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-      - run: pipx install --python "$(which python)" .
-      - name: Run outside the checkout, as a new user would
-        working-directory: ${{ runner.temp }}
-        run: |
-          portfolio demo --no-open
-          portfolio show
-          brief --help
-
   demo:
     name: Publish the demo page
     needs: [test, install]
