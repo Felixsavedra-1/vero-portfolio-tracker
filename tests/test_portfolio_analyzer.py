@@ -1,15 +1,19 @@
+from unittest.mock import patch
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from config import TRADING_DAYS_PER_YEAR
-from portfolio_analyzer import (
+from vero.config import TRADING_DAYS_PER_YEAR
+from vero.portfolio_analyzer import (
     AnalysisResult,
     AssetMetrics,
-    PortfolioAnalyzer,
+    align_prices,
     compute_analysis,
     compute_asset_metrics,
+    fetch_returns,
 )
+from vero.prices import PriceFetchError
 
 
 @pytest.fixture(autouse=True)
@@ -17,31 +21,40 @@ def _mpl_tmp(tmp_path, monkeypatch):
     monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path))
 
 
-# ── Constructor / input validation ───────────────────────────────────────────
-
-def test_invalid_non_numeric_weight_raises_clear_error():
-    with pytest.raises(ValueError, match="Invalid weight"):
-        PortfolioAnalyzer({'SWPPX': 0.4, 'AXP': 'bad', 'IAU': 0.6})
-
-
-def test_duplicate_ticker_after_normalization_raises():
-    with pytest.raises(ValueError, match="Duplicate ticker"):
-        PortfolioAnalyzer({'axp': 0.5, 'AXP': 0.5})
+def test_benchmark_can_also_be_held():
+    returns = pd.DataFrame({'SPY': [0.01, -0.02, 0.03]})
+    result = compute_analysis(returns, {'SPY': 1.0}, 'SPY', 0.0, rolling_window=None)
+    assert result.portfolio.total_return == pytest.approx(result.benchmark.total_return)
 
 
-def test_benchmark_collision_raises():
-    with pytest.raises(ValueError, match="cannot also be a portfolio holding"):
-        PortfolioAnalyzer({'SPY': 1.0})
+# ── fetch_returns ────────────────────────────────────────────────────────────
+
+def _prices(sessions: int, **listed: int) -> pd.DataFrame:
+    """Closes for OLD, NEW and SPY; `NEW=18` lists NEW only for the last 18 sessions."""
+    walk = np.exp(np.cumsum(np.random.default_rng(1).normal(0, 0.01, (sessions, 3)), axis=0)) * 100
+    frame = pd.DataFrame(walk, columns=['OLD', 'NEW', 'SPY'], index=pd.bdate_range(end='2026-12-24', periods=sessions))
+    for ticker, count in listed.items():
+        frame.iloc[:-count, frame.columns.get_loc(ticker)] = np.nan
+    return frame
 
 
-def test_weights_must_sum_to_one():
-    with pytest.raises(ValueError, match="must equal 100%"):
-        PortfolioAnalyzer({'AXP': 0.5, 'IAU': 0.4})
+def test_new_listing_does_not_shorten_the_analysis():
+    with patch('vero.portfolio_analyzer.fetch_closes', return_value=_prices(700, NEW=18)):
+        returns, weights, too_new = fetch_returns({'OLD': 0.4, 'NEW': 0.6}, 'SPY', None)
+    assert len(returns) == 699
+    assert weights == {'OLD': 1.0} and too_new == ['NEW']
 
 
-def test_start_must_precede_end():
-    with pytest.raises(ValueError, match="must be before end date"):
-        PortfolioAnalyzer({'AXP': 1.0}, start_date='2024-06-01', end_date='2024-01-01')
+def test_a_portfolio_bought_recently_is_still_analyzed():
+    with patch('vero.portfolio_analyzer.fetch_closes', return_value=_prices(20)):
+        returns, weights, too_new = fetch_returns({'OLD': 0.4, 'NEW': 0.6}, 'SPY', None)
+    assert len(returns) == 19 and weights == {'OLD': 0.4, 'NEW': 0.6} and too_new == []
+
+
+def test_no_prices_is_a_clear_error():
+    with patch('vero.portfolio_analyzer.fetch_closes', return_value=pd.DataFrame()), \
+         pytest.raises(PriceFetchError, match='No price history for OLD, SPY'):
+        fetch_returns({'OLD': 1.0}, 'SPY', None)
 
 
 # ── compute_asset_metrics: pure compute ───────────────────────────────────────
@@ -137,7 +150,7 @@ def test_compute_analysis_rejects_missing_columns():
 
 
 def test_compute_analysis_rejects_empty_returns():
-    with pytest.raises(ValueError, match="Insufficient overlapping data"):
+    with pytest.raises(ValueError, match="Not enough shared price history"):
         compute_analysis(
             returns        = pd.DataFrame(columns=['AXP', 'SPY']),
             weights        = {'AXP': 1.0},
@@ -173,3 +186,13 @@ def test_individual_asset_metrics_match_standalone_compute():
     standalone = compute_asset_metrics(returns['AXP'], risk_free_rate=0.045)
     assert result.individual_assets['AXP'].sharpe_ratio == pytest.approx(standalone.sharpe_ratio)
     assert result.individual_assets['AXP'].annual_volatility == pytest.approx(standalone.annual_volatility)
+
+
+def test_alignment_keeps_only_trading_days_and_rolls_weekend_moves_forward():
+    prices = pd.DataFrame(
+        {'SPY': [100.0, np.nan, np.nan, 101.0], 'BTC-USD': [100.0, 110.0, 120.0, 130.0]},
+        index=pd.date_range('2025-01-03', periods=4),   # Fri to Mon
+    )
+    aligned = align_prices(prices, 'SPY')
+    assert list(aligned.index.dayofweek) == [4, 0]
+    assert aligned['BTC-USD'].pct_change().iloc[-1] == pytest.approx(0.30)

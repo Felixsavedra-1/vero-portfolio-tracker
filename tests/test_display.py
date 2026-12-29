@@ -6,10 +6,9 @@ All tests inject static data structures — no network, no disk.
 
 import re
 
-import pytest
-
-from display import render_gains, render_history, render_holdings
-from ledger import Holding, Transaction
+from vero.display import render_gains, render_goals, render_history, render_holdings
+from vero.ledger import GOAL_KEY_PORTFOLIO, Holding, Transaction
+from vero.term import Theme, visible_width
 
 
 # ── Fixtures ────────────────────────────────────────────────────────────────────
@@ -39,7 +38,7 @@ def _txn(ticker='AXP', action='buy', dollars=200.0, price=100.0,
 class TestRenderHoldings:
     def test_empty_holdings_returns_help_message(self):
         out = render_holdings({}, {})
-        assert 'portfolio buy' in out
+        assert 'portfolio init' in out
 
     def test_ticker_appears_in_output(self):
         out = render_holdings({'AXP': _holding()}, {'AXP': 120.0})
@@ -206,3 +205,37 @@ class TestRenderHistory:
     def test_empty_filter_no_match(self):
         out = render_history([_txn('AXP')], ticker='NVDA')
         assert 'No transactions' in out
+
+
+# ── Styling and missing quotes ──────────────────────────────────────────────────
+
+class TestPresentation:
+    HOLDINGS = {'AXP': _holding('AXP', 2.0, 200.0), 'IAU': _holding('IAU', 5.0, 100.0, 'Gold')}
+
+    def test_plain_output_has_no_escape_codes(self):
+        assert '\033' not in render_holdings(self.HOLDINGS, {'AXP': 120.0, 'IAU': 25.0})
+
+    def test_color_never_changes_the_text(self):
+        prices  = {'AXP': 120.0, 'IAU': 15.0}
+        colored = render_holdings(self.HOLDINGS, prices, Theme(24))
+        assert re.sub(r'\033\[[0-9;]*m', '', colored) == render_holdings(self.HOLDINGS, prices)
+
+    def test_narrow_terminal_keeps_value_and_pnl(self):
+        out = render_holdings(self.HOLDINGS, {'AXP': 120.0, 'IAU': 25.0}, width=60)
+        assert max(visible_width(line) for line in out.splitlines()) <= 60
+        assert '$240.00' in out and '+$40.00' in out
+        assert 'Since' not in out
+
+    def test_unpriced_holding_is_not_counted_as_a_loss(self):
+        for out in (render_holdings(self.HOLDINGS, {'AXP': 120.0}),
+                    render_gains([], self.HOLDINGS, {'AXP': 120.0})):
+            assert 'exclude 1 unpriced: IAU' in out
+            assert '-$60.00' not in out   # 240 value - 300 total cost
+            assert '+$40.00 (+20.00%)' in out
+
+
+class TestRenderGoals:
+    def test_progress_uses_cost_basis_and_says_so(self):
+        out = render_goals({GOAL_KEY_PORTFOLIO: 1000.0}, invested=250.0, savings_total=0.0)
+        assert '25%' in out and 'invested at cost' in out
+        assert 'not set' in out   # savings

@@ -14,9 +14,8 @@ from unittest.mock import patch
 
 import pytest
 
-from portfolio import (
-    SHARE_DECIMALS,
-    _make_id,
+from vero.ledger import SHARE_DECIMALS, LedgerError, make_id as _make_id
+from vero.portfolio import (
     _parse_date,
     _resolve_price,
     _trade_ts,
@@ -33,7 +32,13 @@ from portfolio import (
     cmd_savings_set,
     cmd_sell,
     cmd_show,
+    cmd_undo,
+    cmd_watch_add,
+    cmd_watch_remove,
+    main,
 )
+from vero.prices import PriceFetchError
+from vero.settings import read_settings
 
 
 # ── Fixtures ───────────────────────────────────────────────────────────────────
@@ -52,7 +57,7 @@ def fs(tmp_path):
 @contextmanager
 def _files(fs):
     with patch.multiple(
-        'portfolio',
+        'vero.portfolio',
         HOLDINGS_FILE=fs.holdings,
         TRANSACTIONS_FILE=fs.transactions,
         SAVINGS_FILE=fs.savings,
@@ -62,14 +67,14 @@ def _files(fs):
 
 
 def _args(**kwargs) -> argparse.Namespace:
-    defaults = dict(ticker='AXP', dollars=300.0, date=None, price=150.0, notes='')
+    defaults = dict(command='buy', ticker='AXP', dollars=300.0, shares=None, date=None, price=150.0, notes='')
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)
 
 
 def _buy(args, fs, *, confirm='y'):
     """Execute cmd_buy with a patched confirm prompt and fetch_label."""
-    with _files(fs), patch('portfolio.fetch_label', return_value='American Express'):
+    with _files(fs), patch('vero.portfolio.fetch_us_label', return_value=('American Express', True)):
         cmd_buy(args, prompt=lambda _: confirm)
 
 
@@ -136,13 +141,13 @@ class TestResolvePrice:
         assert _resolve_price('AXP', explicit=123.45) == 123.45
 
     def test_fetches_historical_when_date_given(self):
-        with patch('portfolio.fetch_historical_price', return_value=99.0) as m:
+        with patch('vero.portfolio.fetch_historical_price', return_value=99.0) as m:
             price = _resolve_price('AXP', explicit=None, date_str='2024-01-15')
         m.assert_called_once_with('AXP', '2024-01-15')
         assert price == 99.0
 
     def test_fetches_live_price_when_no_date(self):
-        with patch('portfolio.fetch_price', return_value=88.0) as m:
+        with patch('vero.portfolio.fetch_price', return_value=88.0) as m:
             price = _resolve_price('AXP', explicit=None, date_str=None)
         m.assert_called_once_with('AXP')
         assert price == 88.0
@@ -260,7 +265,7 @@ class TestCmdSell:
 
     def test_oversell_exits(self, fs):
         self._setup(fs, dollars=300.0, price=150.0)   # 2 shares
-        with pytest.raises(SystemExit):
+        with pytest.raises(LedgerError, match='--shares'):
             with _files(fs):
                 cmd_sell(_args(dollars=600.0, price=150.0))  # 4 shares
 
@@ -282,11 +287,11 @@ class TestCmdShow:
     def test_no_holdings_prints_help(self, fs, capsys):
         with _files(fs):
             cmd_show(_args())
-        assert 'portfolio buy' in capsys.readouterr().out
+        assert 'portfolio init' in capsys.readouterr().out
 
     def test_with_holdings_prints_ticker(self, fs, capsys):
         _buy(_args(), fs)
-        with _files(fs), patch('portfolio.fetch_prices_batch', return_value={'AXP': 160.0}):
+        with _files(fs), patch('vero.portfolio.fetch_prices_batch', return_value={'AXP': 160.0}):
             cmd_show(_args())
         assert 'AXP' in capsys.readouterr().out
 
@@ -295,7 +300,7 @@ class TestCmdShow:
 
 class TestCmdGains:
     def test_shows_summary_section(self, fs, capsys):
-        with _files(fs), patch('portfolio.fetch_prices_batch', return_value={}):
+        with _files(fs), patch('vero.portfolio.fetch_prices_batch', return_value={}):
             cmd_gains(_args(ticker=None))
         assert 'SUMMARY' in capsys.readouterr().out
 
@@ -303,7 +308,7 @@ class TestCmdGains:
         _buy(_args(dollars=300.0, price=150.0), fs)
         with _files(fs):
             cmd_sell(_args(dollars=200.0, price=200.0))
-        with _files(fs), patch('portfolio.fetch_prices_batch', return_value={}):
+        with _files(fs), patch('vero.portfolio.fetch_prices_batch', return_value={}):
             cmd_gains(_args(ticker=None))
         assert '+$50.00' in capsys.readouterr().out
 
@@ -324,7 +329,7 @@ class TestCmdHistory:
 
     def test_ticker_filter_excludes_other_tickers(self, fs, capsys):
         _buy(_args(ticker='AXP'), fs)
-        with _files(fs), patch('portfolio.fetch_label', return_value='Gold'):
+        with _files(fs), patch('vero.portfolio.fetch_us_label', return_value=('Gold', True)):
             cmd_buy(_args(ticker='IAU'), prompt=lambda _: 'y')
         capsys.readouterr()  # discard buy confirmation output
         with _files(fs):
@@ -470,19 +475,19 @@ class TestCmdSavingsRemove:
 
 class TestCmdSavingsInterest:
     def test_no_payment_day_prints_setup_message(self, fs, capsys):
-        with _files(fs), patch('portfolio.INTEREST_PAYMENT_DAY', None):
+        with _files(fs), patch('vero.portfolio.INTEREST_PAYMENT_DAY', None):
             cmd_savings_interest(argparse.Namespace())
-        assert 'INTEREST_PAYMENT_DAY' in capsys.readouterr().out
+        assert 'interest_payment_day' in capsys.readouterr().out
 
     def test_no_accounts_prints_message(self, fs, capsys):
-        with _files(fs), patch('portfolio.INTEREST_PAYMENT_DAY', 15):
+        with _files(fs), patch('vero.portfolio.INTEREST_PAYMENT_DAY', 15):
             cmd_savings_interest(argparse.Namespace())
         assert 'No savings accounts' in capsys.readouterr().out
 
     def test_shows_account_row_when_configured(self, fs, capsys):
         with _files(fs):
             cmd_savings_set(argparse.Namespace(name='Emergency', balance=10_000.0, apy=4.0, bank=''))
-        with _files(fs), patch('portfolio.INTEREST_PAYMENT_DAY', 15):
+        with _files(fs), patch('vero.portfolio.INTEREST_PAYMENT_DAY', 15):
             cmd_savings_interest(argparse.Namespace())
         assert 'Emergency' in capsys.readouterr().out
 
@@ -521,3 +526,75 @@ class TestCmdGoals:
         with _files(fs):
             cmd_goal_show(argparse.Namespace())
         assert 'not set' in capsys.readouterr().out
+
+
+# ── Shares, undo, remove with log, currency, watchlist ─────────────────────────
+
+class TestNewUserCommands:
+    def _json(self, path):
+        return json.loads(path.read_text())
+
+    def test_buy_and_sell_by_shares(self, fs):
+        _buy(_args(dollars=None, shares=2.5, price=100.0), fs)
+        assert self._json(fs.holdings)['AXP']['cost'] == 250
+        with _files(fs):
+            cmd_sell(_args(command='sell', dollars=None, shares=2.5, price=120.0))
+        assert self._json(fs.holdings) == {}
+        assert self._json(fs.transactions)[-1]['realized_pnl'] == 50
+
+    @pytest.mark.parametrize('size', [{'dollars': None, 'shares': None}, {'dollars': 1.0, 'shares': 1.0}])
+    def test_needs_exactly_one_size(self, fs, size):
+        with pytest.raises(SystemExit, match='either a dollar amount or --shares'):
+            _buy(_args(**size), fs)
+
+    def test_zero_price_is_refused(self, fs):
+        with pytest.raises(SystemExit, match='Price must be positive'):
+            _buy(_args(price=0.0), fs)
+
+    @pytest.mark.parametrize('answer, left', [('y', 0), ('n', 1)])
+    def test_undo_asks_first(self, fs, answer, left):
+        _buy(_args(), fs)
+        with _files(fs):
+            cmd_undo(_args(), prompt=lambda _: answer)
+        assert len(self._json(fs.holdings)) == len(self._json(fs.transactions)) == left
+
+    @pytest.mark.parametrize('second, left', [('y', 0), ('n', 1)])
+    def test_remove_offers_to_delete_trades(self, fs, second, left):
+        _buy(_args(), fs)
+        answers = iter(['y', second])
+        with _files(fs):
+            cmd_remove(_args(), prompt=lambda _: next(answers))
+        assert self._json(fs.holdings) == {} and len(self._json(fs.transactions)) == left
+
+    def test_foreign_currency_is_refused(self, fs):
+        with _files(fs), patch('vero.prices.fetch_profile', return_value=('Vodafone', 'GBp')), \
+             pytest.raises(PriceFetchError, match='US dollar'):
+            cmd_buy(_args(ticker='VOD.L'), prompt=lambda _: 'y')
+        assert not fs.holdings.exists()
+
+    def test_watch_add_and_remove(self, tmp_path):
+        path = tmp_path / 'config.toml'
+        with patch.multiple('vero.portfolio', SETTINGS_FILE=path, WATCHLIST={'JPM': 'JPMorgan'},
+                            fetch_us_label=lambda t: ('Apple', True)):
+            cmd_watch_add(_args(ticker='AAPL', name=''))
+            assert read_settings(path)['WATCHLIST'] == {'JPM': 'JPMorgan', 'AAPL': 'Apple'}
+            cmd_watch_remove(_args(ticker='JPM'))
+            assert read_settings(path)['WATCHLIST'] == {}
+
+    def test_errors_are_one_line_not_a_traceback(self, monkeypatch):
+        monkeypatch.setattr('sys.argv', ['portfolio', 'show'])
+        with patch('vero.portfolio.load_holdings', side_effect=PriceFetchError('offline')), \
+             pytest.raises(SystemExit, match='^offline$'):
+            main()
+
+
+@pytest.mark.parametrize('command', [
+    ['goal', 'set', 'portfolio', '--', '-500'], ['goal', 'set', 'savings', 'nan'], ['goal', 'set', 'savings', '0'],
+    ['savings', 'set', 'Home', 'nan', '--apy', '4'], ['savings', 'set', 'Home', 'inf', '--apy', '4'],
+    ['savings', 'set', 'Home', '100', '--apy', 'nan'],
+    ['history', '--limit', '-1'], ['history', '--limit', '0'],
+])
+def test_impossible_numbers_are_refused_and_nothing_is_saved(fs, command):
+    with _files(fs), patch('sys.argv', ['portfolio', *command]), pytest.raises(SystemExit, match='must be'):
+        main()
+    assert not fs.goals.exists() and not fs.savings.exists()

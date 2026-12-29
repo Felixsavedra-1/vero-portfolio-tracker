@@ -1,3 +1,6 @@
+# Most people should use ~/.portfolio/config.toml instead (see README). This older form works
+# only in a source checkout, and config.toml overrides it.
+#
 # Copy this file to config_local.py and fill in your values.
 # config_local.py is gitignored — your personal data never leaves your machine.
 
@@ -12,7 +15,7 @@ WATCHLIST: Dict[str, str] = {
 # Mark mutual funds with (*) — NAV updates after 4 PM ET, not intraday
 MUTUAL_FUNDS: FrozenSet[str] = frozenset()
 
-# Benchmark ticker for alpha calculation (must not be in your holdings)
+# Benchmark ticker for alpha calculation
 BENCHMARK: str = 'SPY'
 
 # Annual risk-free rate for Sharpe ratio (≈ current T-bill yield)

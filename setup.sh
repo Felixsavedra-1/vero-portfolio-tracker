@@ -1,49 +1,35 @@
 #!/usr/bin/env bash
-# setup.sh — Install Vero: creates venv, installs deps, and writes
-# the `brief` and `portfolio` commands to /usr/local/bin/.
-#
-# Usage:
-#   bash setup.sh            # if /usr/local/bin is writable
-#   sudo bash setup.sh       # on most macOS systems (requires sudo)
+# setup.sh — Install `portfolio` and `brief` from this checkout, without sudo.
+# Most people should use pipx instead (see README). This suits working on the code:
+# the commands run these files directly, so edits take effect at once.
 
 set -e
 
 REPO_DIR="$( cd "$(dirname "$0")" && pwd )"
-VENV_PYTHON="$REPO_DIR/venv/bin/python"
+BIN_DIR="$HOME/.local/bin"
 
-# Require Python 3.9+ (zoneinfo is stdlib from 3.9)
-PY_OK=$(python3 -c 'import sys; print(sys.version_info >= (3,9))' 2>/dev/null || echo "False")
-if [ "$PY_OK" != "True" ]; then
-  echo "Error: Python 3.9 or higher is required (found: $(python3 --version 2>&1))."
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+  echo "Error: Python 3.11 or newer is required (found: $(python3 --version 2>&1))."
   exit 1
 fi
 
-echo "==> Setting up virtual environment..."
+echo "==> Installing into $REPO_DIR/venv ..."
 python3 -m venv "$REPO_DIR/venv"
+"$REPO_DIR/venv/bin/python" -m pip install --quiet --upgrade pip
+"$REPO_DIR/venv/bin/python" -m pip install --quiet -e "$REPO_DIR"
 
-echo "==> Installing dependencies..."
-"$VENV_PYTHON" -m pip install --quiet --upgrade pip
-"$VENV_PYTHON" -m pip install --quiet -r "$REPO_DIR/requirements.txt"
+mkdir -p "$BIN_DIR"
+for name in portfolio brief; do
+  if [ -e "$BIN_DIR/$name" ] && [ ! -L "$BIN_DIR/$name" ]; then
+    echo "Error: $BIN_DIR/$name already exists and was not created by this script."
+    exit 1
+  fi
+  ln -sfn "$REPO_DIR/venv/bin/$name" "$BIN_DIR/$name"
+done
 
-echo "==> Installing commands to /usr/local/bin/ ..."
-
-cat > /usr/local/bin/brief << EOF
-#!/bin/sh
-exec "$VENV_PYTHON" "$REPO_DIR/morning_brief.py" "\$@"
-EOF
-chmod +x /usr/local/bin/brief
-
-cat > /usr/local/bin/portfolio << EOF
-#!/bin/sh
-exec "$VENV_PYTHON" "$REPO_DIR/portfolio.py" "\$@"
-EOF
-chmod +x /usr/local/bin/portfolio
-
-echo ""
-echo "Done."
-echo ""
-echo "  brief               — run your morning brief"
-echo "  portfolio show      — view current holdings"
-echo "  portfolio buy AAPL  — log a trade"
-echo ""
-echo "Copy config_local.py.example to config_local.py to add your watchlist and personal settings."
+echo "Done. Try: portfolio demo"
+case ":$PATH:" in
+  *":$BIN_DIR:"*) ;;
+  *) echo "Add $BIN_DIR to your PATH first, for example in ~/.zshrc:"
+     echo "  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+esac

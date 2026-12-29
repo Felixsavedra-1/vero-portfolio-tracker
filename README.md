@@ -1,183 +1,165 @@
-# Vero - Wealth Management CLI
-
-![Dashboard preview](docs/dashboard-preview.gif)
-
-> Wake up. Open terminal. Type `brief`.
+# Vero Portfolio Tracker
 
 <p align="center">
-  <a href="https://github.com/Felixsavedra-1/investment-portfolio-analyzer/actions/workflows/ci.yml"><img src="https://github.com/Felixsavedra-1/investment-portfolio-analyzer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/python-3.11-blue.svg" alt="Python 3.11">
+  <img src="docs/dashboard-preview.gif" width="100%" alt="Typing brief in a terminal prints net worth, savings, holdings, a watchlist and risk. The dashboard then opens over it, showing 3D allocation rings, performance against the S&P 500, the watchlist and one company's price chart">
 </p>
 
-A local-first portfolio tracker that lives in your terminal and renders a live 3D web dashboard — no accounts, no cloud, no telemetry. It tracks positions, P&L, alpha vs SPY, and a full risk snapshot (Sharpe with Lo 2002 confidence intervals, volatility, max drawdown) entirely from data you keep on your own machine.
+<p align="center">
+  <a href="https://github.com/Felixsavedra-1/vero/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Felixsavedra-1/vero/ci.yml?branch=main&style=flat-square&label=tests&labelColor=0A0A0B" alt="Test status"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python_3.11+-0A0A0B?style=flat-square&logo=python" alt="Python 3.11 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A0A0B?style=flat-square&labelColor=0A0A0B" alt="MIT license"></a>
+</p>
 
-## Highlights
+<p align="center">
+  <a href="https://felixsavedra-1.github.io/vero/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch.gif"><img src="docs/launch-light.gif" width="120" alt="Launch the live demo"></picture><br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch-text.svg"><img src="docs/launch-text-light.svg" width="220" alt="click to launch"></picture></a><br>
+  <sub>live demo and setup guide</sub>
+</p>
 
-- **Academic-grade risk stats** — Sharpe ratios reported with Lo (2002) asymptotic 95% confidence intervals, plus volatility and max drawdown for the portfolio, the benchmark, and every position.
-- **Trustworthy by construction** — 186 tests, all network-free, with `mypy` type-checking gated in CI on every push.
-- **Server-less 3D dashboard** — Three.js allocation rings and animated sparklines, data injected at build time, opens as a single static HTML file with no backend.
-- **Clean, layered architecture** — a single network module (yfinance), pure compute and render layers, and atomic JSON writes throughout.
-- **Local-first** — all data stays in `~/.portfolio/`. No sign-up, no servers, no data leaves your machine.
+- **Terminal:** `brief` prints your net worth, savings, returns, watchlist and risk, then opens the dashboard.
+- **Dashboard:** the same portfolio in 3D, compared with the S&P 500 from the day you bought each holding.
+- **Private:** no account, bank login or tracking. Your holdings and amounts stay on your computer.
 
-**Stack:** Python · yfinance · pandas · Three.js · Claude AI
+## Quick start
 
-## Quick Start
-
-```bash
-portfolio buy AAPL 1000    # buy at live price
-portfolio show             # positions + P&L
-brief                      # morning brief + dashboard
-```
-
-Data lives in `~/.portfolio/`, created automatically on first use.
-
----
-
-<details>
-<summary><b>Install</b></summary>
-
-Python 3.11
+Open the [live page](https://felixsavedra-1.github.io/vero/), or install it yourself with [pipx](https://pipx.pypa.io/stable/installation/):
 
 ```bash
-git clone https://github.com/Felixsavedra-1/investment-portfolio-analyzer.git
-cd investment-portfolio-analyzer
-sudo bash setup.sh
+pipx install git+https://github.com/Felixsavedra-1/vero.git
+
+portfolio init    # add your investments; nothing is saved until you confirm
+brief             # terminal report, then the dashboard
 ```
 
-`sudo` required — the installer writes to `/usr/local/bin/`.
-
-</details>
+## Details
 
 <details>
 <summary><b>Commands</b></summary>
 
-### Trades
+<br>
+
+| Command | What it does |
+|:---|:---|
+| `brief [--no-open]` | Daily brief, then the dashboard |
+| `portfolio demo` | Look around with invented data |
+| `portfolio init` | Set up step by step; adds to existing data |
+| `portfolio import FILE [--dry-run]` | Add many holdings from a CSV file |
+| `portfolio buy TICKER DOLLARS` | Record a purchase at the current price |
+| `portfolio sell TICKER DOLLARS` | Record a sale |
+| `portfolio undo` | Reverse the last recorded trade |
+| `portfolio remove TICKER` | Remove a holding entered by mistake |
+| `portfolio show` | Holdings with profit and loss |
+| `portfolio gains [--ticker T]` | Realized and unrealized gains |
+| `portfolio history [--ticker T] [--limit N]` | Recorded trades |
+| `portfolio watch add\|remove\|list` | Companies to follow without owning |
+| `portfolio savings set NAME BALANCE --apy RATE` | Add or update a savings account |
+| `portfolio savings rename\|remove\|interest` | Manage accounts and see interest |
+| `portfolio goal set portfolio\|savings AMOUNT` | Set a target; also `goal show`, `goal remove` |
+| `portfolio dashboard [--no-open]` | Dashboard only |
+| `portfolio analyze` | Deep analysis, with a chart saved to `~/.portfolio/` |
+
+`buy` and `sell` record what you did. They never place an order. Both accept `--shares N` instead of dollars, `--date YYYY-MM-DD` to use that day's closing price, `--price P`, and `--notes "..."`.
+
+</details>
+
+<details>
+<summary><b>Adding your investments</b></summary>
+
+<br>
+
+`portfolio init` asks for one holding at a time. To add many at once, use a CSV file:
 
 ```bash
-portfolio buy   TICKER DOLLARS [--date YYYY-MM-DD] [--price P] [--notes "..."]
-portfolio sell  TICKER DOLLARS [--date YYYY-MM-DD] [--price P]
-portfolio show
-portfolio gains   [--ticker TICKER]
-portfolio history [--ticker TICKER] [--limit N]
-portfolio remove  TICKER
+portfolio import --template > holdings.csv    # fill this in
+portfolio import holdings.csv                 # check the preview, then confirm
 ```
 
-`--date` backfills a trade at that day's closing price. Weekends and holidays resolve to the prior trading day.
-
-### Savings
-
-```bash
-portfolio savings set    NAME BALANCE [--apy RATE] [--bank NAME]
-portfolio savings remove NAME
-portfolio savings interest
+```csv
+ticker,shares,cost,date,notes
+AAPL,10,1500.00,2024-01-15,
+VOO,2.5,1050.00,2024-03-01,first purchase
 ```
 
-### Goals
+`cost` is the total you paid for those shares, not the price of one. `date` is `YYYY-MM-DD`. `notes` is optional. Use one row per purchase.
+
+Every row is checked before anything is saved. If one row has a problem, nothing is imported and you see the line number. Add `--dry-run` to check a file without being asked to save.
+
+After that, record trades as you make them. `buy` and `sell` never place an order.
 
 ```bash
-portfolio goal set portfolio|savings AMOUNT
-portfolio goal remove portfolio|savings
-portfolio goal show
+portfolio buy AAPL 500
+portfolio sell AAPL --shares 2
+portfolio undo
 ```
 
 </details>
 
 <details>
-<summary><b>Morning Brief</b></summary>
+<summary><b>Settings and updates</b></summary>
 
-Portfolio value, per-holding returns (1D / 1W / 1M / YTD), global index moves, watchlist momentum signals, and trailing 1Y risk — one command.
+<br>
 
-```
-════════════════════════════════════════════════════════
-  Vero  ·  Monday, April 20, 2026  8:02 AM ET
-════════════════════════════════════════════════════════
+Everything works without settings. To change something, create `~/.portfolio/config.toml`:
 
-  Ticker     Price    Wt      $P&L      1D       YTD
-  ──────────────────────────────────────────────────
-  NVDA     $118.20   33%  +$437.34  +1.85%  +42.10%
-  AAPL     $199.50   22%   +$71.82  +0.45%  +14.30%
-  AXP      $242.10   20%  +$178.67  +1.23%  +38.20%
-  ──────────────────────────────────────────────────
-  Portfolio    —       —   +$757.05  +1.05%  +25.60%
-  S&P 500      —       —         —  +0.30%   +8.40%
-  Alpha        —       —         —  +0.75%  +17.20%
+```toml
+benchmark = "VOO"
+risk_free_rate = 0.045
+interest_payment_day = 1
 
-  Risk (trailing 1Y)
-  Sharpe 1.42 [0.98, 1.86]  ·  Vol 14.2%  ·  MDD -8.3%
+[watchlist]
+JPM = "JPMorgan"
+"BRK-B" = "Berkshire Hathaway"
 ```
 
-</details>
-
-<details>
-<summary><b>Dashboard</b></summary>
-
-3D allocation rings, animated sparklines, savings progress, goal tracking. Click any watchlist ticker for a live analysis panel — returns, volatility, drawdown, switchable price chart.
-
-```bash
-brief                  # brief + open dashboard
-python dashboard.py    # dashboard only
-```
-
-</details>
-
-<details>
-<summary><b>Deep Analysis</b></summary>
-
-CAGR, Sharpe with Lo (2002) 95% confidence intervals, volatility, and max drawdown — for the portfolio, benchmark, and each individual position. Saves a 6-panel chart to `~/.portfolio/portfolio_analysis.png`.
-
-```bash
-python portfolio_analyzer.py
-```
-
-</details>
-
-<details>
-<summary><b>Configuration</b></summary>
-
-Create `config_local.py` in the project root (gitignored):
-
-```python
-WATCHLIST = {
-    'JPM':  'JPMorgan',
-    'NVDA': 'Nvidia',
-}
-BENCHMARK         = 'SPY'
-RISK_FREE_RATE    = 0.045
-MUTUAL_FUNDS      = frozenset({'SWPPX'})
-```
-
-| Setting | Default | Description |
+| Setting | Default | Meaning |
 |:---|:---|:---|
-| `WATCHLIST` | `{}` | Tickers mapped to display labels |
-| `MUTUAL_FUNDS` | `frozenset()` | NAV-lagged tickers, flagged `*` in the brief |
-| `BENCHMARK` | `SPY` | Benchmark for alpha |
-| `RISK_FREE_RATE` | `0.045` | Annual risk-free rate for Sharpe |
-| `INTEREST_PAYMENT_DAY` | `None` | Day of month savings interest is credited |
-| `BRIEF_TIMEZONE` | `America/New_York` | Timezone for the brief header |
+| `benchmark` | `"SPY"` | What your portfolio is compared with |
+| `risk_free_rate` | `0.045` | Yearly rate used in the Sharpe ratio |
+| `timezone` | `"America/New_York"` | Time shown in the brief |
+| `interest_payment_day` | off | Day of the month your savings pay interest, 1 to 28 |
+| `mutual_funds` | `[]` | Funds to mark `*`, because their prices update a day late |
+| `ai_descriptions` | `false` | Claude-written company summaries. Needs `ANTHROPIC_API_KEY` and `pipx inject vero-portfolio anthropic` |
+
+Keep `[watchlist]` last. `portfolio watch` edits it for you.
+
+To update, back up or uninstall:
+
+```bash
+pipx upgrade vero-portfolio
+cp -r ~/.portfolio ~/portfolio-backup
+pipx uninstall vero-portfolio
+```
+
+Uninstalling leaves your data in `~/.portfolio/`.
 
 </details>
 
 <details>
-<summary><b>Tests</b></summary>
+<summary><b>Privacy, data and limits</b></summary>
 
-186 tests, all network-free.
+<br>
 
-```bash
-pytest tests/
-```
+Your holdings, amounts and savings stay in `~/.portfolio/` on your computer. There is no account, tracking or server.
+
+Vero needs the internet for prices. It sends:
+
+- **To Yahoo Finance:** the ticker symbols you own or watch, and the dates needed. Never share counts or amounts.
+- **To Anthropic, only if you turn on `ai_descriptions`:** watchlist tickers with their public company description, sector and price returns.
+
+The live demo and every image here use real company names with invented numbers.
+
+- **You enter trades yourself.** Vero does not connect to banks or brokers.
+- **US dollars only.** Investments priced in another currency are refused, not converted.
+- **Prices come from Yahoo Finance** through [yfinance](https://github.com/ranaroussi/yfinance), which is intended for personal use. They can be delayed, missing or wrong.
+- **Dividends, stock splits and taxes are not recorded.** Enter share counts as they are today, after any splits.
+- This is not financial advice.
+
+To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 </details>
 
 ---
 
-<table align="center" width="100%">
-<tr>
-<td width="50%" align="center" valign="middle">
-  <img src="VRcompany.png" width="92%" alt="Vedra Research" />
-</td>
-<td width="50%" align="center" valign="middle">
-  <img src="vr02-equity.gif" width="92%" alt="VR-02 — animated equity-curve visual: a crimson portfolio line scrolling above its dashed benchmark with a live value marker" />
-</td>
-</tr>
-</table>
+<p align="center">
+  <img src="VRcompany.png" width="250" alt="Vedra Research">
+</p>

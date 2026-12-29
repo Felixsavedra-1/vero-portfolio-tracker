@@ -55,3 +55,16 @@ config_local.py
 
 # Local AI assistant instructions (kept private; ARCHITECTURE.md is the public version)
 CLAUDE.md
+
+# Anything that could hold real finances or keys if saved inside the repo
+*.csv
+config.toml
+*.json.tmp
+*.json.bak
+watchlist_analysis_cache.json
+.env.*
+.claude/
+CLAUDE.local.md
+
+# Built demo site (published by CI, never committed)
+_site/

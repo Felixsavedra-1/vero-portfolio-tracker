@@ -6,13 +6,17 @@ are made. Test holdings use the actual portfolio tickers to keep things
 unambiguous.
 """
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from display import pct
-from ledger import Holding, SavingsAccount
-from morning_brief import MorningBrief
+from vero.display import pct, signed_dollar
+from vero.ledger import Holding, SavingsAccount
+from vero.morning_brief import MorningBrief
+from vero.term import Theme, visible_width
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -133,7 +137,7 @@ class TestRiskSnapshot:
     def test_returns_dict_with_expected_keys(self):
         brief = self._make_risk_brief()
         risk = brief._risk_snapshot()
-        assert set(risk.keys()) == {'sharpe', 'sharpe_ci', 'volatility', 'max_drawdown'}
+        assert set(risk.keys()) == {'sharpe', 'sharpe_ci', 'volatility', 'max_drawdown', 'sessions'}
 
     def test_volatility_is_positive(self):
         brief = self._make_risk_brief()
@@ -160,6 +164,17 @@ class TestRiskSnapshot:
         _inject(brief, data, dates)
         assert brief._risk_snapshot() is None
 
+    def test_a_new_listing_is_left_out_and_named(self, capsys):
+        """One stock listed a month ago must not hide everyone else's risk."""
+        brief  = self._make_risk_brief()
+        closes = brief._prices.copy()
+        closes.loc[closes.index[:-25], 'IAU'] = np.nan
+        brief._prices = closes
+        assert brief._risk_weights()[1] == ['IAU']
+        assert brief._risk_snapshot()['sessions'] == 252
+        brief._render_risk()
+        assert "today's mix without IAU, trailing 1 year" in capsys.readouterr().out
+
     def test_flat_prices_returns_none(self):
         """Zero volatility → Sharpe undefined; should return None."""
         brief = _make_brief()
@@ -182,30 +197,18 @@ class TestFormatHelpers:
         assert pct(float('nan')) == 'n/a'
 
     def test_dollar_positive(self):
-        assert MorningBrief._dollar(5.5) == '+$5.50'
+        assert signed_dollar(5.5) == '+$5.50'
 
     def test_dollar_negative(self):
-        assert MorningBrief._dollar(-0.21) == '-$0.21'
+        assert signed_dollar(-0.21) == '-$0.21'
 
     def test_dollar_nan(self):
-        assert MorningBrief._dollar(float('nan')) == 'n/a'
-
-    def test_arrow_positive(self):
-        assert '▲' in MorningBrief._arrow(0.01)
-
-    def test_arrow_negative(self):
-        assert '▼' in MorningBrief._arrow(-0.01)
-
-    def test_arrow_zero(self):
-        assert '▲' in MorningBrief._arrow(0.0)
-
-    def test_arrow_nan(self):
-        assert MorningBrief._arrow(float('nan')) == ' '
+        assert signed_dollar(float('nan')) == 'n/a'
 
 
-# ── _current_portfolio_value ───────────────────────────────────────────────────
+# ── _overview ───────────────────────────────────────────────────
 
-class TestCurrentPortfolioValue:
+class TestOverview:
     def test_50pct_gain_reflects_in_value(self):
         """
         AXP: 3 shares bought at $100 = $300 cost.
@@ -215,7 +218,7 @@ class TestCurrentPortfolioValue:
         brief = _make_brief(holdings={'AXP': h})
         dates = pd.date_range('2023-01-03', periods=3, freq='B')
         _inject(brief, {'AXP': [100.0, 120.0, 150.0]}, dates)
-        assert brief._current_portfolio_value() == pytest.approx(450.0, rel=1e-6)
+        assert brief._overview().portfolio_value == pytest.approx(450.0, rel=1e-6)
 
     def test_multiple_holdings_sum_correctly(self):
         """
@@ -230,14 +233,17 @@ class TestCurrentPortfolioValue:
         brief = _make_brief(holdings=holdings)
         dates = pd.date_range('2025-01-02', periods=2, freq='B')
         _inject(brief, {'SWPPX': [100.0, 110.0], 'AXP': [100.0, 120.0]}, dates)
-        assert brief._current_portfolio_value() == pytest.approx(910.0, rel=1e-6)
+        assert brief._overview().portfolio_value == pytest.approx(910.0, rel=1e-6)
 
-    def test_missing_price_data_falls_back_to_cost(self):
-        """Ticker with no price data contributes its cost basis to total value."""
+    def test_missing_quote_is_excluded_and_reported(self):
+        """A holding without a price is named, not valued at cost or $0."""
         h = Holding(ticker='AXP', shares=3.0, cost=300.0, first_purchase='2023-01-01', label='AXP')
         brief = _make_brief(holdings={'AXP': h})
-        brief._prices = pd.DataFrame()  # no price data at all
-        assert brief._current_portfolio_value() == pytest.approx(300.0, rel=1e-6)
+        brief._prices = pd.DataFrame()
+        o = brief._overview()
+        assert o.portfolio_value == 0.0
+        assert o.total_gain == 0.0
+        assert o.unpriced == ('AXP',)
 
 
 # ── _watchlist_signal ──────────────────────────────────────────────────────────
@@ -362,3 +368,82 @@ class TestRenderSavings:
         brief.render()
         out = capsys.readouterr().out
         assert 'Savings' not in out
+
+
+# ── render (full brief) ────────────────────────────────────────────────────────
+
+class TestRender:
+    def _brief(self, **kwargs) -> MorningBrief:
+        n     = 300
+        dates = pd.bdate_range(end=pd.Timestamp.now().normalize(), periods=n)
+        brief = _make_brief(indices={'Test Index': '^T'}, watchlist={'JPM': 'JPMorgan'}, **kwargs)
+        names = [*HOLDINGS, 'SPY', '^T', 'JPM']
+        _inject(brief, {t: _price_series(n, seed=i) for i, t in enumerate(names)}, dates)
+        return brief
+
+    def test_sections_in_order_and_plain_by_default(self, capsys):
+        self._brief().render()
+        out = capsys.readouterr().out
+        order = [out.index(s) for s in ('Net worth', 'Portfolio', 'Watchlist', 'Global markets', 'Risk')]
+        assert order == sorted(order)
+        assert '\033' not in out
+
+    @pytest.mark.parametrize('width', [80, 100, 140])
+    def test_fits_terminal_width(self, capsys, width):
+        self._brief(theme=Theme(24), width=width).render()
+        lines = capsys.readouterr().out.splitlines()
+        assert max(visible_width(line) for line in lines) <= width
+
+    def _row(self, out: str, name: str) -> list[str]:
+        return next(line for line in out.splitlines() if line.strip().startswith(name + ' ')).split()
+
+    def test_periods_before_ownership_are_na(self, capsys):
+        """Bought 50 sessions ago: 1W and 1M exist; YTD, 2Y and 5Y do not."""
+        bought = pd.bdate_range(end=pd.Timestamp.now().normalize(), periods=50)[0]
+        year   = pd.Timestamp.now().year
+        held   = {t: Holding(t, 1.0, 100.0, bought.isoformat(), t) for t in ('AXP', 'IAU')}
+        brief  = self._brief(holdings=held)
+        brief.render()
+        out = capsys.readouterr().out
+        for name in ('Portfolio', 'Alpha'):
+            cells = self._row(out.split('Watchlist')[0].split('Ticker')[1], name)
+            cells = [c for c in cells if '%' in c or c == 'n/a'][-6:]
+            assert cells[-2:] == ['n/a', 'n/a']
+            assert (cells[3] == 'n/a') == (bought.year == year)
+            assert '%' in cells[1] and '%' in cells[2]
+        assert f'Since {bought:%b} {bought.day}, {bought.year}' in out
+
+    def test_risk_heading_admits_short_history(self, capsys):
+        brief = self._brief()
+        brief._prices.loc[brief._prices.index[:-101], 'IAU'] = np.nan
+        brief.render()
+        assert 'only 100 trading days' in capsys.readouterr().out
+
+
+def test_savings_only_user_gets_a_brief(capsys):
+    MorningBrief({}, {}, savings=[SavingsAccount('Emergency', 5000.0, 0.04)]).render()
+    out = capsys.readouterr().out
+    assert '$5,000.00' in out and 'Emergency' in out
+    assert 'Portfolio' not in out and 'Today' not in out
+
+
+class _Evening(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 12, 28, 20, 0, tzinfo=ZoneInfo('America/New_York')).astimezone(tz)
+
+
+def test_asian_session_already_dated_tomorrow_reads_as_today(monkeypatch):
+    monkeypatch.setattr('vero.morning_brief.datetime', _Evening)
+    monkeypatch.setattr('vero.morning_brief._TZ', ZoneInfo('America/New_York'))
+    brief = _make_brief()
+    _inject(brief, {'^N225': [1.0, 2.0]}, pd.to_datetime(['2026-12-28', '2026-12-29']))
+    assert brief._data_label('^N225') == 'today'
+
+
+@pytest.mark.parametrize('zone, label', [('America/New_York', '8:00 PM ET'), ('Europe/London', '1:00 AM GMT')])
+def test_header_names_the_configured_timezone(monkeypatch, capsys, zone, label):
+    monkeypatch.setattr('vero.morning_brief.datetime', _Evening)
+    monkeypatch.setattr('vero.morning_brief._TZ', ZoneInfo(zone))
+    _make_brief(holdings={}).render()
+    assert label in capsys.readouterr().out

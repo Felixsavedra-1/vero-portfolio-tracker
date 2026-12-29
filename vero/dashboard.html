@@ -11,16 +11,15 @@
   --bg:     #0a0a0a;
   --border: #282828;
   --text:   #d8d0c8;
-  --dim:    #928c84;
+  --dim:    #aaa39a;
   --cream:  #e6e1dc;
   --tan:    #d8d0c8;
-  --gold:   #8b4a3a;
-  --orange: #a03828;
-  --neg:    #b65548;
-  --oxide:  #4C0701;
-  --font-mono: 'Courier New', Courier, monospace;
+  --gold:   #cf9473;
+  --orange: #d9583f;
+  --pos:    #6fcf9b;
+  --neg:    #ec7a68;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
-  --font:   var(--font-mono);              /* legacy alias */
 }
 
 html, body {
@@ -32,10 +31,9 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
-/* Numeric / tabular data keeps the monospace identity */
-.mono, .panel-value, .wl-price, .dr-left, .dr-right, .dr-sub,
-.hm-val, .hm-pos, .hm-neg, .an-ticker, .an-m-val,
-.progress-meta .pct, .progress-foot, #header-gain, #header-time,
+.wl-price, .dr-left, .dr-right, .dr-sub,
+.hm-val, .an-ticker, .an-m-val,
+.progress-meta .pct, .progress-foot, #header-time,
 #header-staleness, #header-title, #header-brand {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -55,7 +53,7 @@ body::after {
   pointer-events: none; z-index: 9999;
   background: repeating-linear-gradient(
     0deg, transparent 0, transparent 4px,
-    rgba(0,0,0,0.035) 4px, rgba(0,0,0,0.035) 5px
+    rgba(0,0,0,0.015) 4px, rgba(0,0,0,0.015) 5px
   );
 }
 
@@ -87,13 +85,8 @@ body::after {
   animation: akira-glitch 14s ease-in-out infinite;
 }
 
-#header-gain {
-  margin-left: auto;
-  font-size: 14px; letter-spacing: 0.08em;
-  transition: opacity 60ms;
-}
-
 #header-status {
+  margin-left: auto;
   display: flex; align-items: center; gap: 7px;
   font-size: 13px; letter-spacing: 0.12em; color: var(--dim);
 }
@@ -103,7 +96,7 @@ body::after {
   background: var(--dim);
 }
 #status-dot.live {
-  background: var(--tan);
+  background: var(--pos);
   animation: dot-pulse 2.4s ease-in-out infinite;
 }
 @keyframes dot-pulse {
@@ -128,16 +121,13 @@ body::after {
 #header-brand {
   font-size: 17.5px; letter-spacing: 0.14em; color: var(--tan);
 }
-#header-staleness {
-  font-size: 13px; letter-spacing: 0.06em;
-  transition: color 0.4s;
-}
-#header-staleness.stale { color: var(--gold); }
-#header-staleness.old   { color: var(--orange); }
+#header-staleness { font-size: 13px; letter-spacing: 0.04em; color: var(--dim); }
+#header-status.stale { color: var(--orange); }
+#header-status.stale #status-dot { background: var(--orange); }
 
 #main {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 1px;
   background: var(--border);
   min-height: calc(100vh - 50px);
@@ -147,9 +137,46 @@ body::after {
   background: var(--bg);
   padding: 32px 32px 40px;
   display: flex; flex-direction: column; gap: 28px;
+  grid-column: span 3; min-width: 0;
   box-shadow: inset 0 0 28px rgba(160,56,40,0.03);
 }
 .panel--full { grid-column: 1 / -1; }
+.panel--wide { grid-column: span 4; }
+.panel--side { grid-column: span 2; }
+
+.overview {
+  grid-column: 1 / -1; background: var(--bg);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 56px;
+  padding: 30px 32px 28px;
+}
+.ov-label { font-size: 13px; color: var(--dim); margin-bottom: 6px; }
+.ov-hero  { font-size: 54px; line-height: 1; font-weight: 600; letter-spacing: -0.025em; color: var(--cream); }
+.ov-stat  { font-size: 22px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; color: var(--cream); }
+.ov-sub   { font-size: 13px; color: var(--dim); margin-top: 4px; }
+.ov-note  { flex-basis: 100%; font-size: 13px; color: var(--gold); }
+.ov-main  { margin-right: auto; }
+.pos { color: var(--pos) !important; }
+.neg { color: var(--neg) !important; }
+
+.perf-legend { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 14px; color: var(--text); }
+.perf-legend b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 6px; }
+.perf-key { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+#perf-date { margin-left: auto; color: var(--dim); font-family: var(--font-mono); font-size: 13px; }
+#perf-wrap { position: relative; height: 280px; touch-action: pan-y; }
+#perf-wrap canvas { display: block; }
+.panel-note { font-size: 13px; line-height: 1.5; color: var(--dim); }
+
+.risk-item + .risk-item { border-top: 1px solid var(--border); padding-top: 22px; }
+.risk-item { display: flex; flex-direction: column; gap: 6px; }
+.risk-item .hm-label { font-size: 14px; }
+.risk-val  { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; color: var(--cream); }
+.risk-range { position: relative; height: 34px; margin-top: 8px; font: 11px var(--font-mono); color: var(--dim); }
+.risk-axis { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--border); }
+.risk-ci   { position: absolute; top: 4px; height: 8px; border-radius: 4px; background: rgba(217,88,63,0.45); transform-origin: left; animation: grow-x 0.9s 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.risk-dot  { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 2px var(--bg); }
+.risk-tick { position: absolute; top: 20px; transform: translateX(-50%); }
+.risk-tick::before { content: ''; position: absolute; left: 50%; top: -16px; width: 1px; height: 12px; background: var(--dim); opacity: 0.6; }
+@keyframes grow-x { from { transform: scaleX(0); } }
 
 .panel-header {
   display: flex; justify-content: flex-start; align-items: center; gap: 14px;
@@ -165,19 +192,10 @@ body::after {
   background: var(--orange); border-radius: 1px;
   box-shadow: 0 0 8px rgba(160,56,40,0.6);
 }
-.panel-value {
-  font-size: 32px; color: var(--tan);
-  letter-spacing: 0.04em; font-weight: bold;
-}
-.panel-value--cyan {
-  color: #585145;
-  text-shadow: 0 0 18px rgba(88,81,69,0.65), 0 0 40px rgba(88,81,69,0.2);
-}
-
 .chart-container {
   position: relative;
-  width: 100%; max-width: 300px;
-  min-height: 280px;
+  width: 100%; max-width: 340px;
+  min-height: 300px;
   margin: 0 auto;
   aspect-ratio: 1 / 1;
 }
@@ -185,8 +203,16 @@ body::after {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  pointer-events: none; text-align: center;
+  pointer-events: none; text-align: center; z-index: 4;
 }
+.chart-center::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 150px; height: 118px;
+  transform: translate(-50%, -50%); border-radius: 50%; z-index: -1;
+  background: radial-gradient(closest-side, rgba(10,10,10,0.94) 62%, rgba(10,10,10,0));
+}
+.cc-val { font-size: 23px; font-weight: 600; letter-spacing: -0.01em; color: var(--cream); }
+.cc-sub { font-size: 12px; color: var(--text); margin-top: 2px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-sub:empty { display: none; }
 
 .progress-wrap { display: flex; flex-direction: column; gap: 7px; }
 
@@ -205,7 +231,6 @@ body::after {
   position: relative;
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.65);
 }
-/* 25/50/75% landmark hairlines, kept above the fill */
 .progress-track::before {
   content: ''; position: absolute; inset: 0;
   pointer-events: none; z-index: 2;
@@ -217,9 +242,7 @@ body::after {
 .progress-fill {
   height: 100%; width: 0; border-radius: 5px;
   background: linear-gradient(90deg,
-    #d8d0c8  0%,
-    #787878 45%,
-    var(--oxide) 100%
+    #7c2f22 0%, var(--orange) 100%
   );
   box-shadow: 0 0 10px 1px rgba(160, 56, 40, 0.55),
               0 0 4px  1px rgba(200, 190, 180, 0.3),
@@ -228,7 +251,6 @@ body::after {
   overflow: hidden;
   animation: fill-bar 1.6s 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-/* Glowing endpoint cap — the "current position" marker */
 .progress-fill.has-cap::before {
   content: '';
   position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
@@ -253,11 +275,11 @@ body::after {
 
 .progress-foot {
   display: flex; justify-content: space-between;
-  font-size: 12px; color: var(--dim); letter-spacing: 0.06em;
+  font-size: 13px; color: var(--dim); letter-spacing: 0.02em;
 }
 
 .goal-hint {
-  font-size: 12px; color: var(--dim);
+  font-size: 13px; color: var(--dim);
   letter-spacing: 0.04em; line-height: 1.6; padding: 2px 0;
 }
 
@@ -271,8 +293,8 @@ body::after {
 }
 .legend-btn {
   background: none; border: 1px solid var(--border); color: var(--dim);
-  font-family: var(--font); font-size: 11px; letter-spacing: 0.14em;
-  padding: 2px 8px; cursor: pointer; border-radius: 2px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em;
+  padding: 5px 10px; cursor: pointer; border-radius: 2px;
   transition: color 0.15s, border-color 0.15s;
 }
 .legend-btn:hover { color: var(--tan); border-color: var(--tan); }
@@ -285,54 +307,42 @@ body::after {
 }
 .data-row:last-child { border-bottom: none; }
 
-.dr-left  { color: var(--tan); min-width: 72px; letter-spacing: 0.06em; font-size: 14px; }
-.dr-mid   { color: var(--dim); flex: 1; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.dr-right { text-align: right; min-width: 80px; font-size: 14px; color: var(--tan); }
-.dr-sub   { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; }
-.dr-sub.pos { color: var(--tan); }
-.dr-sub.neg { color: var(--neg); }
+.dr-name { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.dr-key  { width: 10px; height: 26px; border-radius: 3px; flex-shrink: 0; transition: background 0.2s; }
+.dr-left { color: var(--cream); font-size: 15px; font-weight: 600; min-width: 0; }
+.dr-sub  { display: block; font-size: 13px; font-weight: 400; color: var(--dim); margin-top: 2px; }
+.dr-left .dr-sub { font-family: var(--font-sans); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dr-right { text-align: right; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--cream); }
 
-.color-picker {
-  display: flex; gap: 3px; align-items: center; flex-shrink: 0;
-  opacity: 0; pointer-events: none; transition: opacity 0.2s;
-}
-.legend-open .color-picker { opacity: 1; pointer-events: auto; }
+.color-picker { display: none; gap: 8px; padding: 2px 0 12px 22px; }
+.legend-open .color-picker { display: flex; }
 .color-swatch {
-  width: 10px; height: 10px; border-radius: 50%; border: none;
-  cursor: pointer; padding: 0; background: transparent;
-  outline: 1px solid transparent; outline-offset: 1px;
-  transition: transform 0.1s, outline-color 0.1s;
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg);
+  cursor: pointer; padding: 0; outline: 1px solid transparent; transition: transform 0.12s;
 }
-.color-swatch:hover { transform: scale(1.5); }
-.color-swatch.active { outline-color: rgba(255,255,255,0.55); }
+.color-swatch:hover  { transform: scale(1.15); }
+.color-swatch.active { outline-color: var(--cream); }
 
-.holding-metrics {
-  display: flex; gap: 18px; flex-wrap: wrap;
-  padding: 2px 0 10px 0; border-bottom: 1px solid var(--border);
-  font-size: 12px; letter-spacing: 0.04em;
-}
-.holding-metrics:last-child { border-bottom: none; }
-.hm-seg   { display: flex; align-items: baseline; gap: 5px; }
-.hm-label { font-size: 11px; color: var(--dim); letter-spacing: 0.10em; text-transform: uppercase; }
-.hm-val   { color: var(--tan); }
-.hm-pos   { color: var(--tan); }
-.hm-neg   { color: var(--neg); }
+.holding { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.holding:last-child { border-bottom: none; }
+.holding .data-row { border: none; padding: 0; gap: 20px; }
+.holding-metrics { display: flex; gap: 6px 22px; flex-wrap: wrap; padding: 8px 0 0 22px; font-size: 13px; }
+.hm-seg   { display: flex; align-items: baseline; gap: 6px; }
+.hm-label { color: var(--dim); }
+.hm-val   { color: var(--text); }
+.hm-sparkline { display: block; flex-shrink: 0; }
 
-/* Cost→gain proportion mini bar */
-.hm-bar {
-  display: inline-flex; gap: 1px;
-  width: 70px; height: 6px; border-radius: 3px; overflow: hidden;
-  background: rgba(40,40,40,0.8); align-self: center;
-}
-.hm-bar-cost { background: #4a4640;    height: 100%; }
-.hm-bar-gain { background: var(--tan); height: 100%; }
-.hm-bar-loss { background: var(--neg); height: 100%; }
+.hm-bar { display: inline-flex; gap: 2px; width: 70px; height: 6px; align-self: center; }
+.hm-bar > span { height: 100%; border-radius: 2px; }
+.hm-bar-cost { background: #6d665e; }
+.hm-bar-gain { background: var(--pos); }
+.hm-bar-loss { background: var(--neg); }
 
 .wl-tf-bar { display: flex; gap: 5px; align-items: center; margin-left: auto; }
 .wl-tf {
   background: none; border: 1px solid var(--border); color: var(--dim);
-  font-family: var(--font); font-size: 12px; letter-spacing: 0.12em;
-  padding: 3px 9px; cursor: pointer; border-radius: 2px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em;
+  padding: 5px 10px; cursor: pointer; border-radius: 2px;
   transition: color 0.15s, border-color 0.15s;
 }
 .wl-tf:hover  { color: var(--tan);    border-color: var(--tan); }
@@ -340,34 +350,30 @@ body::after {
   color: var(--cream); border-color: var(--orange);
   background: rgba(160,56,40,0.16);
 }
-.wl-tf:focus-visible, .legend-btn:focus-visible {
-  outline: 1px solid var(--orange); outline-offset: 2px;
-}
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 2px; }
+.wl-tf:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .wl-row {
+  padding-inline: 10px !important; margin-inline: -10px;
   display: grid;
   grid-template-columns: minmax(140px, 1.6fr) 120px minmax(150px, 1fr) 220px;
   align-items: center; gap: 24px; padding: 14px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border); cursor: pointer;
+  transition: background 0.15s;
 }
+.wl-row:hover { background: rgba(216,208,200,0.035); }
 .wl-row:last-child { border-bottom: none; }
 
-.wl-name  { font-size: 14px; color: var(--tan); letter-spacing: 0.01em; }
-.wl-tick  { font-family: var(--font-mono); font-size: 11px; color: var(--dim); letter-spacing: 0.12em; margin-top: 4px; }
+.wl-name  { font: 600 15px var(--font-sans); color: var(--cream); background: none; border: none; padding: 0; text-align: left; cursor: pointer; }
+.wl-tick  { font-family: var(--font-mono); font-size: 12px; color: var(--dim); letter-spacing: 0.06em; margin-top: 4px; }
 .wl-price { font-size: 16px; color: var(--tan); letter-spacing: 0.02em; font-weight: bold; }
 
-.wl-signal         { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
-.wl-signal.BULLISH { color: #5fbf8f; }
-.wl-signal.BEARISH { color: #c2503f; }
-.wl-signal.NEUTRAL { color: #98908a; }
-.wl-reason  { font-size: 12px; color: var(--dim); letter-spacing: 0.01em; margin-top: 4px; line-height: 1.5; }
+.wl-signal         { font-size: 13px; font-weight: 600; }
+.wl-signal.BULLISH { color: var(--pos); }
+.wl-signal.BEARISH { color: var(--neg); }
+.wl-signal.NEUTRAL { color: var(--dim); }
+.wl-reason  { font-size: 13px; color: var(--dim); letter-spacing: 0.01em; margin-top: 4px; line-height: 1.5; }
 .wl-sparkline  { display: block; width: 220px; height: 48px; }
-.hm-sparkline  { display: block; margin-left: auto; opacity: 0.82; }
-
-#analysis-content img {
-  width: 100%; display: block;
-  border-radius: 2px; opacity: 0.92;
-}
 .wl-empty { font-size: 13px; color: var(--dim); letter-spacing: 0.10em; padding: 28px 0; text-align: center; }
 
 #wl-tooltip {
@@ -376,7 +382,7 @@ body::after {
   background: #120d10;
   border: 1px solid var(--border);
   color: var(--text);
-  font-family: var(--font);
+  font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
   padding: 10px 14px;
@@ -397,8 +403,8 @@ body::after {
   margin-bottom: 6px;
 }
 #wl-tooltip .tt-desc { color: var(--dim); letter-spacing: 0.01em; line-height: 1.6; }
-.wl-name { cursor: pointer; }
-.wl-name.active-analysis { color: var(--oxide); }
+.wl-row:has(.active-analysis) { box-shadow: inset 2px 0 var(--orange); }
+.wl-name.active-analysis { color: var(--orange); }
 
 .an-empty  { font-size: 13px; color: var(--dim); letter-spacing: 0.10em; padding: 28px 0; text-align: center; }
 .an-header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
@@ -406,19 +412,18 @@ body::after {
 .an-label  { font-size: 14px; color: var(--text); letter-spacing: 0.01em; }
 .an-sector { font-size: 11px; color: var(--gold); letter-spacing: 0.16em; text-transform: uppercase; margin-left: auto; }
 .an-tf-bar { display: flex; gap: 5px; }
-#an-chart-wrap { position: relative; width: 100%; height: 140px; margin-bottom: 28px; }
+#an-chart-wrap { position: relative; width: 100%; height: 220px; margin-bottom: 28px; }
 #an-chart      { display: block; }
 .an-metrics { display: flex; flex-wrap: wrap; border: 1px solid var(--border); margin-bottom: 2px; }
 .an-metric  { flex: 1; min-width: 80px; padding: 13px 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
 .an-metric:last-child { border-right: none; }
 .an-m-label { font-size: 11px; color: var(--dim); letter-spacing: 0.16em; text-transform: uppercase; }
 .an-m-val   { font-size: 15px; letter-spacing: 0.04em; }
-.an-m-pos   { color: var(--tan); }
+.an-m-pos   { color: var(--pos); }
 .an-m-neg   { color: var(--neg); }
-.an-m-neu   { color: var(--dim); }
-.an-desc    { font-size: 13px; color: var(--dim); letter-spacing: 0.01em; line-height: 1.7; border-top: 1px solid var(--border); padding-top: 20px; margin-top: 22px; max-width: 78ch; }
+.an-m-neu   { color: var(--text); }
+.an-desc    { font-size: 14px; color: var(--dim); letter-spacing: 0.01em; line-height: 1.7; border-top: 1px solid var(--border); padding-top: 20px; margin-top: 22px; max-width: 78ch; }
 
-/* ── HUD layer: analysis crosshair ─────────────────────────────── */
 .an-tip, .an-hair, .an-hair-h, .an-snap, .an-tag-y, .an-tag-x {
   position: absolute; pointer-events: none; opacity: 0; transition: opacity 0.12s;
 }
@@ -430,7 +435,7 @@ body::after {
   font-size: 11px; letter-spacing: 0.08em; padding: 5px 10px;
   box-shadow: 0 0 12px rgba(160,56,40,0.22);
 }
-.an-tip-k { color: var(--dim); font-size: 10px; letter-spacing: 0.14em; }
+.an-tip-k { color: var(--dim); font-size: 11px; letter-spacing: 0.14em; }
 .an-hair {
   top: 0; bottom: 0; width: 1px; z-index: 19;
   background: linear-gradient(180deg, transparent, rgba(216,208,200,0.45) 18%, rgba(216,208,200,0.45) 82%, transparent);
@@ -451,7 +456,7 @@ body::after {
 .an-tag-y, .an-tag-x {
   z-index: 22; white-space: nowrap;
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-  font-size: 10px; letter-spacing: 0.06em; padding: 1px 6px;
+  font-size: 11px; letter-spacing: 0.06em; padding: 1px 6px;
   background: #170c0a;
 }
 .an-tag-y {
@@ -464,7 +469,6 @@ body::after {
   border: 1px solid #3a3330; color: var(--text);
 }
 
-/* ── HUD layer: ring callout ───────────────────────────────────── */
 .ring-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .ring-callout {
   position: absolute; pointer-events: none; z-index: 10; opacity: 0;
@@ -477,11 +481,10 @@ body::after {
 .rc-name { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
 .rc-val  { font-size: 15px; color: var(--cream); letter-spacing: 0.04em; margin-top: 2px;
            text-shadow: 0 0 8px rgba(230,225,220,0.35); }
-.rc-pct  { font-size: 10px; color: var(--text); letter-spacing: 0.12em; margin-top: 2px; }
+.rc-pct  { font-size: 11px; color: var(--text); letter-spacing: 0.12em; margin-top: 2px; }
 .rc-pct span { color: var(--dim); }
 
-/* ── HUD layer: panel brackets + one-time boot scan ────────────── */
-.panel { position: relative; }
+.panel { position: relative; scroll-margin-top: 60px; }
 .panel::before {
   content: ''; position: absolute; inset: 7px; pointer-events: none;
   --bc: rgba(160,56,40,0.5); --bl: 12px;
@@ -517,18 +520,39 @@ body::after {
 .an-claude       { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 20px; }
 .an-claude-head  { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
 .an-claude-title { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tan); }
-.an-claude-tag   { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+.an-claude-tag   { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
 .an-claude-tag::before { content: '◆ '; color: var(--gold); }
 .an-claude-row   { display: grid; grid-template-columns: 60px 1fr; gap: 16px; align-items: start;
                    border-left: 2px solid var(--border); padding: 4px 0 4px 16px; margin-bottom: 14px; }
 .an-claude-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); padding-top: 2px; }
-.an-claude-text  { font-size: 13px; line-height: 1.65; color: var(--text); letter-spacing: 0.01em; margin: 0; max-width: 72ch; }
+.an-claude-text  { font-size: 14px; line-height: 1.65; color: var(--text); letter-spacing: 0.01em; margin: 0; max-width: 72ch; }
 .an-c-thesis     { border-left-color: var(--orange); }
-.an-c-bull       { border-left-color: var(--tan); }
+.an-c-bull       { border-left-color: var(--pos); }
 .an-c-bear       { border-left-color: var(--neg); }
 .an-c-watch      { border-left-color: var(--gold); }
 
-::-webkit-scrollbar { width: 3px; }
+@media (max-width: 900px) {
+  .panel, .panel--wide, .panel--side { grid-column: 1 / -1; padding: 26px 20px 30px; }
+  .overview { padding: 24px 20px; gap: 20px 36px; }
+  .ov-main { flex-basis: 100%; }
+  .ov-hero { font-size: 44px; }
+  #header { padding: 12px 20px; gap: 12px; flex-wrap: wrap; }
+  #header-viz, #header-time { display: none; }
+  .panel-header { flex-wrap: wrap; }
+  .an-tf-bar, .wl-tf-bar { flex-wrap: wrap; }
+  .an-sector { margin-left: 0; }
+  .wl-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; }
+  .wl-price { text-align: right; }
+}
+@media (max-width: 560px) {
+  #header-brand-stack, .header-sep { display: none; }
+  .wl-sparkline { grid-column: 1 / -1; }
+  .holding .hm-sparkline { display: none; }
+  .wl-tf-bar { margin-left: 0; }
+  .an-metric { min-width: 33%; border-bottom: 1px solid var(--border); }
+}
+
+::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
 
@@ -549,10 +573,9 @@ body::after {
     <div id="header-brand-stack">
       <span id="header-brand">Vedra Research</span>
     </div>
-    <span style="color:var(--orange)">|</span>
+    <span class="header-sep" style="color:var(--orange)">|</span>
     <span id="header-title"></span>
     <canvas id="header-viz" width="144" height="80" aria-hidden="true"></canvas>
-    <span id="header-gain"></span>
     <div id="header-status">
       <span id="status-dot"></span>
       <span id="status-label">OFFLINE</span>
@@ -562,6 +585,8 @@ body::after {
   </header>
 
   <main id="main">
+
+    <section class="overview" id="overview" aria-label="Net worth overview"></section>
 
     <section class="panel">
       <div class="panel-header">
@@ -573,7 +598,7 @@ body::after {
       <div>
         <div class="table-header">
           <div class="table-label">ACCOUNTS</div>
-          <button class="legend-btn" id="savings-legend-btn">COLORS</button>
+          <button class="legend-btn" id="savings-legend-btn" aria-expanded="false">Colors</button>
         </div>
         <div id="savings-list"></div>
       </div>
@@ -589,24 +614,31 @@ body::after {
       <div>
         <div class="table-header">
           <div class="table-label">HOLDINGS</div>
-          <button class="legend-btn" id="holdings-legend-btn">COLORS</button>
+          <button class="legend-btn" id="holdings-legend-btn" aria-expanded="false">Colors</button>
         </div>
         <div id="holdings-list"></div>
       </div>
     </section>
 
+    <section class="panel panel--wide" id="performance-panel">
+      <div class="panel-header">
+        <span class="panel-label">PERFORMANCE</span>
+        <div class="wl-tf-bar" id="perf-tf" role="group" aria-label="Performance timeframe"></div>
+      </div>
+      <div class="perf-legend" id="perf-legend"></div>
+      <div id="perf-wrap" tabindex="0" role="img"><canvas id="perf-chart"></canvas></div>
+      <p class="panel-note" id="perf-note"></p>
+    </section>
+
+    <section class="panel panel--side" id="risk-panel">
+      <div class="panel-header"><span class="panel-label">RISK</span><span class="panel-note" id="risk-window"></span></div>
+      <div id="risk-content" style="display:flex;flex-direction:column;gap:22px"></div>
+    </section>
+
     <section class="panel panel--full" id="watchlist-panel">
       <div class="panel-header">
         <span class="panel-label">WATCHLIST</span>
-        <div class="wl-tf-bar">
-          <button class="wl-tf active" data-tf="1W">1W</button>
-          <button class="wl-tf" data-tf="1M">1M</button>
-          <button class="wl-tf" data-tf="3M">3M</button>
-          <button class="wl-tf" data-tf="6M">6M</button>
-          <button class="wl-tf" data-tf="YTD">YTD</button>
-          <button class="wl-tf" data-tf="2Y">2Y</button>
-          <button class="wl-tf" data-tf="5Y">5Y</button>
-        </div>
+        <div class="wl-tf-bar" id="wl-tf" role="group" aria-label="Watchlist timeframe"></div>
       </div>
       <div id="watchlist-rows"></div>
     </section>
@@ -614,8 +646,6 @@ body::after {
     <section class="panel panel--full" id="analysis-panel">
       <div class="panel-header">
         <span class="panel-label">DEEP ANALYSIS</span>
-        <span id="analysis-hint"
-              style="font-size:11px;letter-spacing:0.12em;color:var(--dim)"></span>
       </div>
       <div id="analysis-content"></div>
     </section>
@@ -623,9 +653,8 @@ body::after {
   </main>
 </div>
 
-<!-- three@0.150.0 — last npm release with the UMD build included -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"
-        crossorigin="anonymous"></script>
+<!-- three@0.150.0 (MIT), copied beside this file by dashboard.build_html() so it works offline -->
+<script src="three.min.js"></script>
 
 <script>
 // __DASH_DATA_PLACEHOLDER__
@@ -634,29 +663,123 @@ body::after {
 <script>
 'use strict';
 
-const D       = window.__DASH__ || { savings: [], holdings: [], watchlist: [], totals: {} };
-const T       = D.totals || {};
+const D       = { savings: [], holdings: [], watchlist: [], not_counted: [], totals: {}, ...window.__DASH__ };
+const T       = D.totals;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SLICE_COLORS = [
-  '#d8d0c8', '#a03828', '#8b4a3a', '#6e2020',
-  '#324155', '#3c2d46', '#0f2d23',
-  '#660000', '#4a3220', '#ff69b4', '#39d353', '#454545',
+// Adjacent slots stay distinguishable under colour-blindness and hold 3:1 on the background.
+const PALETTE = [
+  ['#d9583f', 'Rust'], ['#2a9d84', 'Teal'], ['#bd8a1e', 'Ochre'], ['#4a86c5', 'Steel'],
+  ['#cf5f8c', 'Rose'], ['#6f9a35', 'Moss'], ['#a873c9', 'Plum'],
 ];
+const NEUTRAL       = '#8a847c';   // every position past the seventh
+const PICKER_COLORS = [...PALETTE, ['#d8d0c8', 'Bone'], [NEUTRAL, 'Grey']];
+// Picks saved under the previous, much darker palette -> nearest readable colour
+const LEGACY_COLORS = {
+  '#a03828': '#d9583f', '#660000': '#d9583f', '#6e2020': '#d9583f', '#8b4a3a': '#cf5f8c',
+  '#ff69b4': '#cf5f8c', '#324155': '#4a86c5', '#3c2d46': '#a873c9', '#0f2d23': '#2a9d84',
+  '#39d353': '#6f9a35', '#4a3220': '#bd8a1e', '#454545': NEUTRAL,
+};
 const OXIDE = '#4C0701';
+
+const store = {
+  get(k)    { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked: colours last one visit */ } },
+};
+
+/* Colour belongs to the position, not its rank: once assigned it is remembered, so a
+   change in portfolio order never repaints anything. */
+function assignColors(prefix, names) {
+  const colors = names.map(n => {
+    const saved = store.get(prefix + n);
+    return LEGACY_COLORS[saved] || (PICKER_COLORS.some(([c]) => c === saved) ? saved : null);
+  });
+  const free = PALETTE.map(([c]) => c).filter(c => !colors.includes(c));
+  return names.map((n, i) => {
+    const color = colors[i] || free.shift() || NEUTRAL;
+    store.set(prefix + n, color);
+    return color;
+  });
+}
+const HOLDING_COLORS = assignColors('color_h_', D.holdings.map(h => h.ticker));
+const SAVINGS_COLORS = assignColors('color_s_', D.savings.map(a => a.name));
+
+/* One requestAnimationFrame loop for the whole page. tick(dt, now) runs only while its
+   element is on screen, and stops for good once the element leaves the document. */
+const Loop = (() => {
+  const tasks = new Map();
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver(es => es.forEach(e => {
+        const task = tasks.get(e.target);
+        if (task) task.visible = e.isIntersecting;
+      }))
+    : null;
+  let running = false, last = 0;
+
+  function remove(el) { tasks.delete(el); if (io) io.unobserve(el); }
+  function frame(now) {
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
+    last = now;
+    tasks.forEach((task, el) => {
+      if (!el.isConnected) remove(el);
+      else if (task.visible) task.tick(dt, now);
+    });
+    if (tasks.size) requestAnimationFrame(frame); else running = false;
+  }
+  return {
+    add(el, tick) {
+      const existing = tasks.get(el);
+      if (existing) { existing.tick = tick; return; }
+      tasks.set(el, { tick, visible: true });
+      if (io) io.observe(el);
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    },
+    remove,
+  };
+})();
+
+/* Converts a per-frame easing factor tuned at 60 fps into one for any frame time */
+const damp = (k, dt) => 1 - Math.pow(1 - k, dt * 60);
+
+/* Runs draw(0..1, eased) once over `ms`; jumps straight to the end under reduced motion */
+function tween(ms, draw, delay = 0) {
+  if (REDUCED) { draw(1); return () => {}; }
+  let live = true;
+  const t0 = performance.now() + delay;
+  draw(0);
+  requestAnimationFrame(function step(now) {
+    if (!live) return;
+    const p = clamp01((now - t0) / ms);
+    draw(easeOutCubic(p));
+    if (p < 1) requestAnimationFrame(step);
+  });
+  return () => { live = false; };
+}
+
+const timeframeButtons = (names, active, unavailable = () => false) => names.map(tf =>
+  `<button class="wl-tf${tf === active ? ' active' : ''}" data-tf="${tf}" aria-pressed="${tf === active}"` +
+  `${unavailable(tf) ? ' disabled title="You owned nothing that far back"' : ''}>${tf}</button>`).join('');
+
+function selectTimeframe(bar, tf) {
+  bar.querySelectorAll('.wl-tf').forEach(b => {
+    b.classList.toggle('active', b.dataset.tf === tf);
+    b.setAttribute('aria-pressed', b.dataset.tf === tf);
+  });
+}
+
+const signClass = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const arrow     = v => v > 0 ? '▲' : v < 0 ? '▼' : '';
 
 function fmt$(v) {
   return '$' + (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 function fmtPct(v) {
+  if (v == null || !isFinite(v)) return '—';
   return (v >= 0 ? '+' : '') + (+v || 0).toFixed(2) + '%';
 }
 function fmtPrice(v) {
+  if (v == null || !isFinite(v)) return '—';
   return '$' + (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtSigned$(v) {
-  const n = +v || 0;
-  return (n >= 0 ? '+$' : '-$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 /* Signed dollars for P&L figures: cents only under $1,000 to avoid digit soup */
 function fmtGain$(v) {
@@ -665,7 +788,6 @@ function fmtGain$(v) {
   return (n >= 0 ? '+$' : '-$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-/* Shared canvas primitives (used by the header viz and sparkline end-dots) */
 function cvDot(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
 function cvRing(ctx, x, y, r, s)   { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.strokeStyle = s; ctx.lineWidth = 1; ctx.stroke(); }
 function cvGlow(ctx, x, y, r, rgb, a) {
@@ -677,7 +799,7 @@ function cvGlow(ctx, x, y, r, rgb, a) {
 function escapeHTML(str) {
   return String(str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function typeWriter(el, text, msPer, cb) {
@@ -716,7 +838,6 @@ function ringEnvTexture() {
   return _envTex;
 }
 
-/* Soft radial-gradient texture shared by the particle system and the core halo sprite */
 let _glowTex = null;
 function glowTexture() {
   if (_glowTex) return _glowTex;
@@ -733,31 +854,15 @@ function glowTexture() {
   return _glowTex;
 }
 
-/* Sets a slice's color + luminance-boosted emissive (min luminance 0.30, boost
-   capped at 4× to preserve hue identity). Used at build time and by the live
-   swatch recolor so dark palette picks keep their glow. */
+/* Mostly self-lit and exempt from tone mapping, so a slice renders as the same colour as
+   its key in the list; the remaining diffuse part still catches the lights. */
 function applySliceColor(mesh, hex) {
-  const color    = new THREE.Color(hex);
-  const emissive = color.clone();
-  const lum = 0.2126 * emissive.r + 0.7152 * emissive.g + 0.0722 * emissive.b;
-  // Dark picks stay dark: damp their emissive and env reflections so the 1.3
-  // intensity + sheen don't wash them pastel; a faint floor keeps only
-  // near-black picks hover-visible. Both branches set envMapIntensity so
-  // recoloring dark -> light restores the full reflection.
-  if (lum < 0.30) {
-    emissive.multiplyScalar(0.35);
-    if (lum < 0.10) emissive.multiplyScalar(Math.min(0.10 / Math.max(lum, 0.001), 2));
-    mesh.material.envMapIntensity = 0.18;
-  } else {
-    mesh.material.envMapIntensity = 0.35;
-  }
-  mesh.material.color.copy(color);
-  mesh.material.emissive.copy(emissive);
+  mesh.material.color.set(hex).multiplyScalar(0.18);
+  mesh.material.emissive.set(hex);
   mesh.userData.hexColor = hex;
 }
 
 /* HUD primitives: additive vertex-colored geometry, so "black" reads as transparent */
-// Guarded: the CDN script may have failed, and build3DRing() handles that itself
 const HUD_BONE   = window.THREE ? new THREE.Color('#e6e1dc') : null;
 const HUD_ORANGE = window.THREE ? new THREE.Color('#a03828') : null;
 const HUD_EMBER  = window.THREE ? new THREE.Color('#d0563c') : null;
@@ -785,7 +890,6 @@ function hudDegreeScale(r, minorLen, majorLen, count, majorEvery) {
   return new THREE.LineSegments(g, hudMat({ vertexColors: true }));
 }
 
-// Thin flat arc band
 function hudArc(rIn, rOut, start, len, color, opacity) {
   return new THREE.Mesh(
     new THREE.RingGeometry(rIn, rOut, Math.max(8, Math.round(len * 40)), 1, start, len),
@@ -818,7 +922,6 @@ function hudSweep(rIn, rOut, tail, steps) {
     vertexColors: true, transparent: true, side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
-  // Bright leading edge
   const edgeG = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(rIn, 0, 0), new THREE.Vector3(rOut, 0, 0),
   ]);
@@ -832,16 +935,18 @@ const easeOutCubic = p => 1 - Math.pow(1 - p, 3);
 const easeOutBack  = p => { const c = 1.70158; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const clamp01      = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
-function build3DRing(containerId, labels, values, totalValue, colors) {
+function build3DRing(containerId, labels, values, totalValue, colors, interactive = true) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  if (!window.THREE) {
-    container.innerHTML = '<p style="color:var(--dim);font-size:13px;text-align:center;padding-top:40%">3D unavailable</p>';
-    return;
-  }
+  // Without WebGL the total and the list below still carry all the information
+  const fallback = () => {
+    container.style.cssText = 'aspect-ratio:auto;min-height:0;padding:24px 0;text-align:center';
+    container.innerHTML = `<div class="cc-val">${fmt$(totalValue)}</div><div class="ov-sub">3D view unavailable</div>`;
+    return [];
+  };
+  if (!window.THREE) return fallback();
 
-  container.style.position = 'relative';
   container.innerHTML = '';
 
   let W = container.clientWidth  || 280;
@@ -849,12 +954,13 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
 
   const scene  = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
-  // Pulled back from the old (0,1.6,4.6) so the HUD shell outside the bezel fits
-  const CAM_BASE = new THREE.Vector3(0, 1.75, 5.35);
+  const CAM_BASE = new THREE.Vector3(0, 1.85, 5.68);
   camera.position.copy(CAM_BASE);
   camera.lookAt(0, 0, 0);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch { return fallback(); }
   renderer.setSize(W, H);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -862,7 +968,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   renderer.toneMappingExposure = 1.15;
   container.appendChild(renderer.domElement);
 
-  // 2D overlay for the hover leader line
   const overlay = document.createElement('canvas');
   overlay.className = 'ring-overlay';
   container.appendChild(overlay);
@@ -890,7 +995,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     }, 150);
   });
 
-  // Ring A — Holdings allocation (outermost)
+  // Ring A: one slice per position
   const A_OUT = 1.56, A_IN = 1.20, A_DEPTH = 0.20, GAP = 0.11;
   const MID_R = (A_OUT + A_IN) / 2;
   const total  = values.reduce((a, b) => a + b, 0) || 1;
@@ -902,7 +1007,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     if (val <= 0) return;
     const rawAng   = (val / total) * Math.PI * 2;
     const sliceAng = Math.max(rawAng - GAP, 0.01);
-    const hexColor = (colors && colors[i]) || SLICE_COLORS[i % SLICE_COLORS.length];
+    const hexColor = colors[i] || NEUTRAL;
 
     const shape = new THREE.Shape();
     shape.absarc(0, 0, A_OUT, ang0, ang0 + sliceAng, false);
@@ -916,8 +1021,8 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     });
     // Low metalness/envMapIntensity so slice hue identity survives the reflections
     const mat  = new THREE.MeshStandardMaterial({
-      emissiveIntensity: 1.3,
-      metalness: 0.35, roughness: 0.2, envMapIntensity: 0.35,
+      emissiveIntensity: 0.82, toneMapped: false,
+      metalness: 0.35, roughness: 0.3, envMapIntensity: 0.3,
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData = {
@@ -927,7 +1032,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     };
     applySliceColor(mesh, hexColor);
 
-    // Wireframe edge outline, lit on hover
     const edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(geo, 30),
       hudMat({ color: HUD_BONE, opacity: 0 }),
@@ -943,7 +1047,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   groupA.position.z = -A_DEPTH / 2;
   scene.add(groupA);
 
-  // Ring D — Outer precision bezel
+  // Ring D: bezel
   const bezGeo = new THREE.TorusGeometry(1.72, 0.024, 16, 120);
   const bezMat = new THREE.MeshStandardMaterial({
     color: 0x3a3a3a, emissive: 0x1a1a1a, emissiveIntensity: 0.4,
@@ -952,7 +1056,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   const bezel = new THREE.Mesh(bezGeo, bezMat);
   scene.add(bezel);
 
-  // Inner-edge trim torus
   const trimGeo = new THREE.TorusGeometry(1.29, 0.016, 16, 120);
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x2a2a2a, emissive: new THREE.Color(OXIDE), emissiveIntensity: 0.25,
@@ -960,7 +1063,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   });
   scene.add(new THREE.Mesh(trimGeo, trimMat));
 
-  // Ring B — Precision tick ring (middle, counter-rotates)
+  // Ring B: ticks
   const B_OUT = 1.10, B_IN = 0.95, B_DEPTH = 0.12;
   const groupB  = new THREE.Group();
   const N_TICKS = 48;
@@ -987,7 +1090,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   }
   scene.add(groupB);
 
-  // Ring C — Inner chamber (fast rotation)
+  // Ring C: inner chamber
   const C_OUT = 0.55, C_IN = 0.35, C_DEPTH = 0.14;
   const groupC   = new THREE.Group();
   const N_INNER  = 12;
@@ -1029,7 +1132,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), coreMat);
   coreGroup.add(coreMesh);
 
-  // Arc-reactor gyroscope: thin tilted orbit rings around the core
   const gyros = [0.30, 0.27, 0.245].map((r, i) => {
     const t = new THREE.Mesh(
       new THREE.TorusGeometry(r, 0.0045, 6, 96),
@@ -1043,7 +1145,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     return t;
   });
 
-  // Camera-facing halo sprite — reads as light bloom without postprocessing
   const coreHaloMat = new THREE.SpriteMaterial({
     map: glowTexture(), color: 0xa03828,
     transparent: true, opacity: 0.30,
@@ -1054,11 +1155,9 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   coreHalo.renderOrder = 2;
   scene.add(coreHalo);
 
-  // ── Holographic HUD shell ─────────────────────────────────────────────
   const hud = new THREE.Group();
   scene.add(hud);
 
-  // Faint backplate: concentric range rings + radial spokes behind the rings
   const plate = new THREE.Group();
   plate.position.z = -0.35;
   [0.72, 1.85].forEach(r => {
@@ -1074,12 +1173,10 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   plate.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(spokes), hudMat({ color: HUD_BONE, opacity: 0.045 })));
   hud.add(plate);
 
-  // 360° degree scale just outside the bezel (major every 30°)
   const degScale = hudDegreeScale(1.80, 0.035, 0.085, 120, 10);
   const DEG_VERTS = 120 * 2;
   hud.add(degScale);
 
-  // Counter-rotating partial arcs
   const arcsOuter = new THREE.Group();
   [[0.2, 1.15], [1.6, 0.55], [2.45, 1.6], [4.4, 0.35], [5.0, 0.9]].forEach(([s, l]) =>
     arcsOuter.add(hudArc(1.935, 1.952, s, l, HUD_ORANGE, 0.85)));
@@ -1087,12 +1184,11 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
 
   const arcsDash = new THREE.Group();
   for (let i = 0; i < 36; i++) {
-    if (i % 9 === 8) continue;                       // gaps every quarter
+    if (i % 9 === 8) continue;
     arcsDash.add(hudArc(1.758, 1.766, i / 36 * Math.PI * 2, 0.09, HUD_BONE, 0.28));
   }
   hud.add(arcsDash);
 
-  // Inner bracket arcs hugging the chamber
   const arcsInner = new THREE.Group();
   [0, Math.PI].forEach(s => arcsInner.add(hudArc(0.66, 0.672, s + 0.35, 1.0, HUD_EMBER, 0.55)));
   hud.add(arcsInner);
@@ -1118,7 +1214,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
   const hoverLight = new THREE.PointLight(new THREE.Color(OXIDE), 0, 8);
   scene.add(hoverLight);
 
-  // Hover burst particles
   const PCOUNT = 55;
   const pPos   = new Float32Array(PCOUNT * 3);
   const pVel   = Array.from({ length: PCOUNT }, () => new THREE.Vector3());
@@ -1137,7 +1232,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
 
   for (let i = 0; i < PCOUNT; i++) { pPos[i*3] = pPos[i*3+1] = pPos[i*3+2] = 999; }
 
-  // Ambient orbital data stream
   const OCOUNT = 64;
   const oPos   = new Float32Array(OCOUNT * 3);
   const oOrbit = Array.from({ length: OCOUNT }, () => ({
@@ -1190,58 +1284,41 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
 
   let hoverTarget   = null;
   let particleAlpha = 0;
-  let calloutT      = 0;          // 0→1 leader-line reveal
+  let calloutT      = 0;
   let calloutMesh   = null;       // last hovered slice, kept so the callout can fade out
 
-  // HUD callout label (positioned at the end of the leader line)
   const callout = document.createElement('div');
   callout.className = 'ring-callout';
   container.appendChild(callout);
 
   const centerEl = document.createElement('div');
   centerEl.className = 'chart-center';
-  centerEl.innerHTML =
-    `<div id="${containerId}-cv" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:18px;letter-spacing:0.04em;color:var(--tan);font-weight:bold;text-shadow:0 0 8px rgba(255,255,255,0.55),0 0 20px rgba(255,255,255,0.28)">${fmt$(totalValue)}</div>` +
-    `<div id="${containerId}-cs" style="font-size:10px;letter-spacing:0.14em;color:var(--dim);margin-top:4px;text-transform:uppercase"></div>`;
+  centerEl.innerHTML = '<div class="cc-val"></div><div class="cc-sub"></div>';
   container.appendChild(centerEl);
-  const centerVal = document.getElementById(containerId + '-cv');
-  const centerSub = document.getElementById(containerId + '-cs');
+  const [centerVal, centerSub] = centerEl.children;
   let prevHoverKey = null;
 
-  if (!REDUCED && totalValue > 0) {
-    const dur = 1500, t0 = performance.now() + 350;
-    centerVal.textContent = fmt$(0);
-    (function tick(now) {
-      const p = clamp01((now - t0) / dur);
-      const e = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
-      if (prevHoverKey === null) centerVal.textContent = fmt$(Math.round(totalValue * e));
-      if (p < 1) requestAnimationFrame(tick);
-      else if (prevHoverKey === null) centerVal.textContent = fmt$(totalValue);
-    })(performance.now());
-  }
+  tween(1500, e => {
+    if (prevHoverKey === null) centerVal.textContent = fmt$(totalValue * e);
+  }, 350);
 
   const ray   = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const parallax = { x: 0, y: 0, tx: 0, ty: 0 };
 
-  renderer.domElement.addEventListener('mousemove', e => {
+  renderer.domElement.addEventListener('pointermove', e => {
     const rect = renderer.domElement.getBoundingClientRect();
     mouse.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1;
     mouse.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
     parallax.tx = mouse.x; parallax.ty = mouse.y;
     ray.setFromCamera(mouse, camera);
     const hits = ray.intersectObjects(meshesA, false);
-    hoverTarget = hits.length ? hits[0].object : null;
+    hoverTarget = interactive && hits.length ? hits[0].object : null;
   });
-  renderer.domElement.addEventListener('mouseleave', () => {
+  renderer.domElement.addEventListener('pointerleave', () => {
     hoverTarget = null;
     parallax.tx = parallax.ty = 0;
   });
-
-  let onScreen = true;
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }).observe(container);
-  }
 
   // Leader line: anchor on the slice → 45° elbow → horizontal run to the label
   const _proj = new THREE.Vector3();
@@ -1263,7 +1340,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     const e  = { x: a.x + side * ELB, y: a.y + up * ELB };
     const f  = { x: e.x + side * RUN, y: e.y };
 
-    // Reveal along the polyline
     const seg1 = ELB * Math.SQRT2, seg2 = RUN, L = seg1 + seg2;
     const d    = easeOutCubic(t) * L;
     octx.save();
@@ -1282,7 +1358,6 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     }
     octx.stroke();
     octx.restore();
-    // Anchor reticle
     cvGlow(octx, a.x, a.y, 9, '160,56,40', 0.55 * t);
     cvRing(octx, a.x, a.y, 4.5, `rgba(230,225,220,${0.8 * t})`);
     cvDot(octx, a.x, a.y, 1.6, '#e6e1dc');
@@ -1333,20 +1408,13 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     arcsInner.visible = t > 1.2;
     sweep.visible     = t > 1.35;
 
-    // Core ignition flare
     const fl = t > 1.2 && t < 1.9 ? Math.sin(Math.PI * (t - 1.2) / 0.7) : 0;
     return fl;
   }
 
-  // Bootstrap via rAF so `now` is a real timestamp on the first frame —
-  // invoking loop() directly seeds clock with NaN (clock += undefined*0.001).
-  let clock = 0, lastTs = 0, started = false;
-  requestAnimationFrame(function loop(now) {
-    requestAnimationFrame(loop);
-    if (!started) { lastTs = now; started = true; }
-    const dt = Math.min((now - lastTs) * 0.001, 0.05);
-    lastTs = now;
-    if (!onScreen || document.hidden) return;
+  let clock = 0;
+  Loop.add(container, dt => {
+    const f = dt * 60;   // rotation rates below are per 60 fps frame
     clock += dt;
 
     let flare = 0;
@@ -1359,25 +1427,23 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     }
 
     if (!REDUCED) {
-      groupB.rotation.y -= 0.002;
-      groupC.rotation.y += 0.009;
+      groupB.rotation.y -= 0.002 * f;
+      groupC.rotation.y += 0.009 * f;
       scene.rotation.z   = Math.sin(clock * 0.25) * 0.02;
-      if (bootDone || clock > 1.4) arcsOuter.rotation.z += 0.0035;
-      arcsDash.rotation.z  -= 0.006;
-      arcsInner.rotation.z += 0.012;
-      degScale.rotation.z  -= 0.0006;
-      gyros.forEach((g, i) => { g.rotation.x += 0.011 * (i + 1); g.rotation.y += 0.007 * (2 - i); });
+      if (bootDone || clock > 1.4) arcsOuter.rotation.z += 0.0035 * f;
+      arcsDash.rotation.z  -= 0.006 * f;
+      arcsInner.rotation.z += 0.012 * f;
+      degScale.rotation.z  -= 0.0006 * f;
+      gyros.forEach((g, i) => { g.rotation.x += 0.011 * (i + 1) * f; g.rotation.y += 0.007 * (2 - i) * f; });
       oOrbit.forEach(o => { o.a += o.w * dt; });
       placeOrbiters();
 
-      // Mouse parallax
-      parallax.x += (parallax.tx - parallax.x) * 0.05;
-      parallax.y += (parallax.ty - parallax.y) * 0.05;
+      parallax.x += (parallax.tx - parallax.x) * damp(0.05, dt);
+      parallax.y += (parallax.ty - parallax.y) * damp(0.05, dt);
       camera.position.set(CAM_BASE.x + parallax.x * 0.45, CAM_BASE.y + parallax.y * 0.3, CAM_BASE.z);
       camera.lookAt(0, 0, 0);
     }
 
-    // Radar sweep
     const sweepAng = REDUCED ? 0.6 : (clock * 0.85) % (Math.PI * 2);
     sweep.rotation.z = sweepAng;
 
@@ -1388,24 +1454,22 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
       const within = sweepAng >= ud.startAngle && sweepAng <= ud.endAngle;
       const past   = ((sweepAng - ud.endAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
       const sweepBoost = REDUCED ? 0 : within ? 0.55 : past < 0.7 ? 0.55 * (1 - past / 0.7) : 0;
-      const target = (on ? 2.6 : 1.3) + sweepBoost + (ud.bootFlash || 0);
-      m.material.emissiveIntensity += (target - m.material.emissiveIntensity) * 0.15;
-      m.position.x += ((on ? Math.cos(ud.midAngle) * 0.1 : 0) - m.position.x) * 0.12;
-      m.position.y += ((on ? Math.sin(ud.midAngle) * 0.1 : 0) - m.position.y) * 0.12;
-      m.scale.z    += ((on ? 1.18 : 1) - m.scale.z) * 0.12;
+      const target = (on ? 1.15 : 0.82) + sweepBoost * 0.4 + (ud.bootFlash || 0) * 0.4;
+      m.material.emissiveIntensity += (target - m.material.emissiveIntensity) * damp(0.15, dt);
+      m.position.x += ((on ? Math.cos(ud.midAngle) * 0.1 : 0) - m.position.x) * damp(0.12, dt);
+      m.position.y += ((on ? Math.sin(ud.midAngle) * 0.1 : 0) - m.position.y) * damp(0.12, dt);
+      m.scale.z    += ((on ? 1.18 : 1) - m.scale.z) * damp(0.12, dt);
       const em = ud.edges.material;
-      em.opacity += ((on ? 0.85 : 0) - em.opacity) * 0.15;
+      em.opacity += ((on ? 0.85 : 0) - em.opacity) * damp(0.15, dt);
     });
 
-    // Core pulse (inner brightens on inverse phase for depth)
     const pulse = 0.5 + 0.5 * Math.sin(clock * 2.5);
-    coreMat.emissiveIntensity = 0.6 + 0.4 * pulse + flare * 1.5;
+    coreMat.emissiveIntensity = 0.4 + 0.2 * pulse + flare * 1.5;
     coreHaloMat.opacity       = 0.22 + 0.16 * pulse + flare * 0.55;
     const haloScale           = 1.1 + 0.18 * pulse + flare * 1.6;
     coreHalo.scale.set(haloScale, haloScale, 1);
     coreInnerMesh.material.emissiveIntensity = 1.4 + 0.6 * (1 - pulse);
 
-    // Cache world pos once per frame
     const wp = hoverTarget ? sliceWorldPos(hoverTarget) : null;
 
     // Center overlay + particle color + callout text — update only when hover target changes
@@ -1417,12 +1481,11 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
         const pct = (ud.value / total * 100).toFixed(1);
         centerVal.textContent = fmt$(ud.value);
         centerSub.textContent = ud.label;
-        centerSub.style.color = ud.hexColor;
         pMat.color.set(ud.hexColor);
         callout.innerHTML =
-          `<div class="rc-name" style="color:${ud.hexColor}">${escapeHTML(ud.label)}</div>` +
+          `<div class="rc-name"><span class="perf-key" style="background:${ud.hexColor}"></span>${escapeHTML(ud.label)}</div>` +
           `<div class="rc-val">${fmt$(ud.value)}</div>` +
-          `<div class="rc-pct">${pct}% <span>ALLOC</span></div>`;
+          `<div class="rc-pct">${pct}% <span>of total</span></div>`;
         calloutT = 0;
       } else {
         centerVal.textContent = fmt$(totalValue);
@@ -1431,7 +1494,7 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
       }
     }
 
-    calloutT += ((hoverTarget ? 1 : 0) - calloutT) * (hoverTarget ? 0.09 : 0.25);
+    calloutT += ((hoverTarget ? 1 : 0) - calloutT) * damp(hoverTarget ? 0.09 : 0.25, dt);
     if (REDUCED && hoverTarget) calloutT = 1;
     if (hoverTarget) calloutMesh = hoverTarget;
     drawCallout(calloutMesh, calloutT);
@@ -1439,27 +1502,27 @@ function build3DRing(containerId, labels, values, totalValue, colors) {
     if (wp) {
       const lv = wp.clone();
       lv.z += 0.5;
-      hoverLight.position.lerp(lv, 0.15);
+      hoverLight.position.lerp(lv, damp(0.15, dt));
       hoverLight.color.set(hoverTarget.userData.hexColor);
-      hoverLight.intensity += (2.0 - hoverLight.intensity) * 0.12;
+      hoverLight.intensity += (2.0 - hoverLight.intensity) * damp(0.12, dt);
     } else {
-      hoverLight.intensity += (0 - hoverLight.intensity) * 0.12;
+      hoverLight.intensity += (0 - hoverLight.intensity) * damp(0.12, dt);
     }
 
-    particleAlpha += ((hoverTarget ? 1 : 0) - particleAlpha) * 0.1;
+    particleAlpha += ((hoverTarget ? 1 : 0) - particleAlpha) * damp(0.1, dt);
     pMat.opacity   = particleAlpha * 0.88;
     oMat.opacity   = 0.55 * (1 - particleAlpha * 0.6) * (bootDone ? 1 : clamp01((clock - 0.8) / 0.8));
     const origin   = wp;
     for (let i = 0; i < PCOUNT; i++) {
-      pLife[i] -= 0.016;
+      pLife[i] -= dt;
       if (pLife[i] <= 0) {
         if (origin) spawnParticle(i, origin);
         else { pPos[i*3] = pPos[i*3+1] = pPos[i*3+2] = 999; }
       } else {
-        pPos[i*3]   += pVel[i].x;
-        pPos[i*3+1] += pVel[i].y;
-        pPos[i*3+2] += pVel[i].z;
-        pVel[i].multiplyScalar(0.97);
+        pPos[i*3]   += pVel[i].x * f;
+        pPos[i*3+1] += pVel[i].y * f;
+        pPos[i*3+2] += pVel[i].z * f;
+        pVel[i].multiplyScalar(Math.pow(0.97, f));
       }
     }
     pGeo.attributes.position.needsUpdate = true;
@@ -1482,7 +1545,7 @@ function renderProgressBar(containerId, current, goal, type) {
   el.innerHTML = `
     <div class="progress-wrap">
       <div class="progress-meta">
-        <span class="lbl">GOAL PROGRESS</span>
+        <span class="lbl">Goal progress</span>
         <span class="pct">${pctStr}</span>
       </div>
       <div class="progress-track">
@@ -1494,228 +1557,370 @@ function renderProgressBar(containerId, current, goal, type) {
       </div>
     </div>`;
 
-  // Percent counter synced to the fill-bar animation (1.6s after a 0.5s delay)
+  // Synced to the fill-bar animation (1.6s after a 0.5s delay)
   const pctEl = el.querySelector('.pct');
-  if (!REDUCED) {
-    const dur = 1600, delay = 500, t0 = performance.now();
-    pctEl.textContent = '0.0%';
-    (function tick(now) {
-      const p = Math.max(0, Math.min((now - t0 - delay) / dur, 1));
-      const e = 1 - Math.pow(1 - p, 3);
-      pctEl.textContent = (pct * e).toFixed(1) + '%';
-      if (p < 1) requestAnimationFrame(tick);
-      else pctEl.textContent = pctStr;
-    })(t0);
-  }
+  tween(1600, e => { pctEl.textContent = (pct * e).toFixed(1) + '%'; }, 500);
 }
 
-// Label color palette (user-selectable, 1–11)
-const LABEL_COLORS = [
-  '#d8d0c8', // 1 Bone White
-  '#a03828', // 2 Oxide Red
-  '#8b4a3a', // 3 Muted Burgundy
-  '#324155', // 4 Cold Blue Steel
-  '#3c2d46', // 5 Dusty Purple
-  '#0f2d23', // 6 Deep Forest
-  '#660000', // 7 Crimson Red
-  '#4a3220', // 8 Coffee Brown
-  '#ff69b4', // 9 Bright Pink
-  '#39d353', // 10 Bright Green
-  '#454545', // 11 Smoke Grey
-];
-function swatchesHtml(activeColor) {
-  return `<div class="color-picker">${LABEL_COLORS.map(c =>
-    `<button class="color-swatch${c === activeColor ? ' active' : ''}" data-color="${c}" style="background:${c}"></button>`
+function swatchesHtml(name, active) {
+  return `<div class="color-picker" role="group" aria-label="Color for ${escapeHTML(name)}">${PICKER_COLORS.map(([c, label]) =>
+    `<button class="color-swatch${c === active ? ' active' : ''}" data-color="${c}" aria-label="${label}" title="${label}" style="background:${c}"></button>`
   ).join('')}</div>`;
 }
 
-function renderHoldings() {
-  const el       = document.getElementById('holdings-list');
-  const holdings = D.holdings || [];
-  if (!holdings.length) {
-    el.innerHTML = `<div class="data-row"><span class="dr-mid">No holdings yet.</span></div>`;
-    return;
-  }
-  el.innerHTML = holdings.map((h, i) => {
-    const CORP = /\s+(Company|Corporation|Corp\.?|Inc\.?|Ltd\.?|LLC|L\.L\.C\.|PLC|N\.A\.|Incorporated|Limited)$/i;
-    const shortLabel = h.label ? h.label.replace(CORP, '').trim() : '';
-    const color      = localStorage.getItem('color_h_' + h.ticker) || SLICE_COLORS[i % SLICE_COLORS.length];
+function metric(label, value, cls = 'hm-val') {
+  return `<div class="hm-seg"><span class="hm-label">${label}</span><span class="hm-val ${cls}">${value}</span></div>`;
+}
 
-    // Quote failed upstream — show the position without pretending it's worth $0
-    if (h.value == null) {
-      return `
-      <div class="data-row" data-key="h_${h.ticker}">
-        <span class="dr-left" style="color:${color}">${escapeHTML(h.ticker)}<span class="dr-sub">quote unavailable</span></span>
-        ${swatchesHtml(color)}
-        <span class="dr-mid">${escapeHTML(shortLabel)}</span>
-        <span class="dr-right">—<span class="dr-sub">basis ${fmt$(h.cost)}</span></span>
-      </div>`;
-    }
-
-    const gainCls    = h.gain_dollar > 0 ? 'pos' : h.gain_dollar < 0 ? 'neg' : '';
-    const gainArrow  = h.gain_dollar > 0 ? '▲'  : h.gain_dollar < 0 ? '▼'  : '—';
-    const dayCls     = h.day_change_pct > 0 ? 'hm-pos' : h.day_change_pct < 0 ? 'hm-neg' : 'hm-val';
-    const gainHmCls  = h.gain_dollar > 0    ? 'hm-pos' : h.gain_dollar < 0    ? 'hm-neg' : 'hm-val';
-
-    // Cost→gain proportion bar: gray = basis, tan = gain (or --neg = loss, scaled to basis)
-    let barHtml = '';
-    if (h.cost > 0 && h.value > 0) {
-      const barTitle = `basis ${fmt$(h.cost)} → ${fmt$(h.value)} (${fmtGain$(h.gain_dollar)})`;
-      if (h.gain_dollar >= 0) {
-        const costW = Math.min(h.cost / h.value * 100, 100);
-        barHtml = `<span class="hm-bar" title="${barTitle}"><span class="hm-bar-cost" style="width:${costW.toFixed(1)}%"></span><span class="hm-bar-gain" style="width:${(100 - costW).toFixed(1)}%"></span></span>`;
-      } else {
-        const valW = Math.min(h.value / h.cost * 100, 100);
-        barHtml = `<span class="hm-bar" title="${barTitle}"><span class="hm-bar-cost" style="width:${valW.toFixed(1)}%"></span><span class="hm-bar-loss" style="width:${(100 - valW).toFixed(1)}%"></span></span>`;
-      }
-    }
-
-    return `
-      <div class="data-row" data-key="h_${h.ticker}" style="border-bottom:none;padding-bottom:6px">
-        <span class="dr-left" style="color:${color}">${escapeHTML(h.ticker)}<span class="dr-sub">${fmtPrice(h.price)}</span></span>
-        ${swatchesHtml(color)}
-        <span class="dr-mid">${escapeHTML(shortLabel)}</span>
-        <span class="dr-right">
-          ${fmt$(h.value)}
-          <span class="dr-sub ${gainCls}">${gainArrow} ${fmtGain$(h.gain_dollar)} (${fmtPct(h.gain_pct)})</span>
-        </span>
+function positionRow({ key, color, name, sub, spark = '', value, valueSub, valueCls = '', details = '' }) {
+  return `
+    <div class="holding" data-key="${escapeHTML(key)}">
+      <div class="data-row">
+        <div class="dr-name">
+          <span class="dr-key" style="background:${color}"></span>
+          <span class="dr-left">${escapeHTML(name)}<span class="dr-sub">${escapeHTML(sub)}</span></span>
+        </div>
+        ${spark}
+        <span class="dr-right">${value}<span class="dr-sub ${valueCls}">${valueSub}</span></span>
       </div>
-      <div class="holding-metrics">
-        <div class="hm-seg"><span class="hm-label">Today</span><span class="${dayCls}">${fmtSigned$(h.day_change_dollar)} (${fmtPct(h.day_change_pct)})</span></div>
-        <div class="hm-seg"><span class="hm-label">P&amp;L</span><span class="${gainHmCls}">${fmtGain$(h.gain_dollar)} (${fmtPct(h.gain_pct)})</span></div>
-        <div class="hm-seg"><span class="hm-label">Basis</span><span class="hm-val">${fmt$(h.cost)}</span>${barHtml}</div>
-        <canvas class="hm-sparkline" id="h-spark-${i}" width="90" height="28"></canvas>
-      </div>`;
-  }).join('');
+      ${details ? `<div class="holding-metrics">${details}</div>` : ''}
+      ${swatchesHtml(name, color)}
+    </div>`;
+}
+
+const CORP_SUFFIX = /\s+(Company|Corporation|Corp\.?|Inc\.?|Ltd\.?|LLC|L\.L\.C\.|PLC|N\.A\.|Incorporated|Limited)$/i;
+
+function basisBar(h) {
+  if (!(h.cost > 0 && h.value > 0)) return '';
+  const gain  = h.gain_dollar >= 0;
+  const share = Math.min(gain ? h.cost / h.value : h.value / h.cost, 1) * 100;
+  return `<span class="hm-bar" title="Cost ${fmt$(h.cost)}, now ${fmt$(h.value)}">` +
+    `<span class="hm-bar-cost" style="width:${share.toFixed(1)}%"></span>` +
+    `<span class="${gain ? 'hm-bar-gain' : 'hm-bar-loss'}" style="width:${(100 - share).toFixed(1)}%"></span></span>`;
+}
+
+function renderHoldings() {
+  const el = document.getElementById('holdings-list');
+  el.innerHTML = D.holdings.map((h, i) => {
+    const base = {
+      key: 'h_' + h.ticker, color: HOLDING_COLORS[i], name: h.ticker,
+      sub: (h.label || '').replace(CORP_SUFFIX, '').trim(),
+    };
+    // Quote failed upstream: show the position without pretending it is worth $0
+    if (h.value == null) return positionRow({ ...base, value: '—', valueSub: `No quote. Cost ${fmt$(h.cost)}` });
+    return positionRow({
+      ...base,
+      spark:    `<canvas class="hm-sparkline" id="h-spark-${i}" role="img" aria-label="One-month price trend"></canvas>`,
+      value:    fmt$(h.value),
+      valueSub: `${arrow(h.gain_dollar)} ${fmtGain$(h.gain_dollar)} (${fmtPct(h.gain_pct)})`,
+      valueCls: signClass(h.gain_dollar),
+      details:
+        metric('Today', `${fmtGain$(h.day_change_dollar)} (${fmtPct(h.day_change_pct)})`, signClass(h.day_change_dollar)) +
+        metric('Price', fmtPrice(h.price)) +
+        `<div class="hm-seg"><span class="hm-label">Cost</span><span class="hm-val">${fmt$(h.cost)}</span>${basisBar(h)}</div>`,
+    });
+  }).join('') || '<p class="goal-hint">No holdings yet. Run: portfolio init</p>';
 }
 
 function drawHoldingSparklines(animate) {
-  (D.holdings || []).forEach((h, i) => {
+  D.holdings.forEach((h, i) => {
     const c = document.getElementById('h-spark-' + i);
     if (c && h.history_1m && h.history_1m.length > 1) {
-      drawSparkline(c, h.history_1m, 90, 28, { muted: true, animate });
+      drawSparkline(c, h.history_1m, 96, 32, { muted: true, animate });
     }
   });
 }
 
 function renderSavings() {
-  const el      = document.getElementById('savings-list');
-  const savings = D.savings || [];
-  if (!savings.length) {
-    el.innerHTML = `<div class="data-row"><span class="dr-mid">No savings accounts yet.</span></div>`;
+  const el = document.getElementById('savings-list');
+  el.innerHTML = D.savings.map((a, i) => positionRow({
+    key: 's_' + a.name, color: SAVINGS_COLORS[i], name: a.name, sub: a.bank || 'Savings',
+    value: fmt$(a.balance), valueSub: `${(a.apy * 100).toFixed(2)}% APY`,
+    details: T.payment_day && a.accrued != null
+      ? metric('Daily', '+' + fmtPrice(a.daily_earn), 'pos') +
+        metric('Accrued', '+' + fmtPrice(a.accrued), 'pos') +
+        metric('Next', `+${fmtPrice(a.projected_payment)} in ${a.days_until_payment}d`, 'pos')
+      : metric('Interest', `+${fmtPrice(a.balance * a.apy / 12)}/mo`, 'pos'),
+  })).join('') || '<p class="goal-hint">No accounts yet. Run: portfolio savings set NAME BALANCE --apy RATE</p>';
+}
+
+function renderOverview() {
+  const el  = document.getElementById('overview');
+  const net = T.net_worth || 0;
+  const stat = (label, value, sub, cls = '') =>
+    `<div><div class="ov-label">${label}</div><div class="ov-stat ${cls}">${value}</div><div class="ov-sub">${sub}</div></div>`;
+  const unpriced = T.unpriced || [];
+  el.innerHTML = `
+    <div class="ov-main"><div class="ov-label">Net worth</div><div class="ov-hero">${fmt$(net)}</div></div>
+    ${stat('Today', `${arrow(T.day_change)} ${fmtGain$(T.day_change)}`, `${fmtPct(T.day_change_pct)} portfolio`, signClass(T.day_change))}
+    ${stat('Total gain', `${arrow(T.total_gain)} ${fmtGain$(T.total_gain)}`, `${fmtPct(T.total_gain_pct)} on cost`, signClass(T.total_gain))}
+    ${stat('Savings interest', `${fmtGain$(T.monthly_interest)}`, 'per month')}
+    ${unpriced.length ? `<div class="ov-note">Excludes ${unpriced.length} holding${unpriced.length > 1 ? 's' : ''} without a quote: ${escapeHTML(unpriced.join(', '))}</div>` : ''}`;
+  const hero = el.querySelector('.ov-hero');
+  tween(1300, e => { hero.textContent = fmt$(net * e); });
+}
+
+function renderRisk() {
+  const el = document.getElementById('risk-content');
+  const r  = D.risk;
+  if (!r) { el.innerHTML = '<p class="panel-note">Needs about three months of price history.</p>'; return; }
+  document.getElementById('risk-window').textContent =
+    "Today's mix" + (r.without?.length ? ` without ${r.without.join(', ')}` : '') + ', ' + (r.sessions >= 252 ? 'past year' : `only ${r.sessions} trading days`);
+  let range = '';
+  if (r.ci_low != null && r.ci_high != null) {
+    const lo = Math.min(0, Math.floor(r.ci_low)), hi = Math.max(1, Math.ceil(r.ci_high));
+    const at = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+    range = `
+      <div class="risk-range" role="img" aria-label="95% confidence interval from ${r.ci_low.toFixed(2)} to ${r.ci_high.toFixed(2)}">
+        <div class="risk-axis"></div>
+        <div class="risk-ci" style="left:${at(r.ci_low)};width:${((r.ci_high - r.ci_low) / (hi - lo) * 100).toFixed(2)}%"></div>
+        <div class="risk-dot" style="left:${at(r.sharpe)}"></div>
+        <span class="risk-tick" style="left:${at(0)}">0</span>
+      </div>
+      <p class="panel-note">95% confidence interval ${r.ci_low.toFixed(2)} to ${r.ci_high.toFixed(2)}${r.ci_low < 0 && r.ci_high > 0 ? '. It includes zero, so the sign is not conclusive' : ''}.</p>`;
+  }
+  const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
+  el.innerHTML = `
+    <div class="risk-item"><span class="hm-label">Sharpe ratio</span><span class="risk-val">${r.sharpe.toFixed(2)}</span>${range}</div>
+    <div class="risk-item"><span class="hm-label">Volatility</span><span class="risk-val">${pct(r.volatility)}</span><p class="panel-note">Annualized size of daily swings.</p></div>
+    <div class="risk-item"><span class="hm-label">Max drawdown</span><span class="risk-val">${pct(r.max_drawdown)}</span><p class="panel-note">Largest fall from a peak.</p></div>`;
+}
+
+function initPerformance() {
+  const wrap   = document.getElementById('perf-wrap');
+  const canvas = document.getElementById('perf-chart');
+  const legend = document.getElementById('perf-legend');
+  const bar    = document.getElementById('perf-tf');
+  const perf   = D.performance;
+  if (!perf || perf.dates.length < 2) {
+    wrap.outerHTML = '<p class="wl-empty">Performance appears once your holdings have price history.</p>';
+    legend.remove();
     return;
   }
-  const pd = T.payment_day;
-  el.innerHTML = savings.map((s, i) => {
-    const color      = localStorage.getItem('color_s_' + s.name) || SLICE_COLORS[i % SLICE_COLORS.length];
-    const metricsBar = (pd && s.accrued != null && s.daily_earn != null && s.projected_payment != null && s.days_until_payment != null) ? `
-    <div class="holding-metrics">
-      <div class="hm-seg"><span class="hm-label">Daily</span><span class="hm-pos">+${fmtPrice(s.daily_earn)}/d</span></div>
-      <div class="hm-seg"><span class="hm-label">Accrued</span><span class="hm-pos">+${fmtPrice(s.accrued)}</span></div>
-      <div class="hm-seg"><span class="hm-label">Next</span><span class="hm-pos">+${fmtPrice(s.projected_payment)}</span><span class="hm-label"> in ${s.days_until_payment}d</span></div>
-    </div>` : '';
-    return `
-    <div class="data-row" data-key="s_${s.name}" style="border-bottom:${metricsBar ? 'none' : ''}">
-      <span class="dr-left" style="color:${color}">${escapeHTML(s.name)}</span>
-      ${swatchesHtml(color)}
-      <span class="dr-mid">${escapeHTML(s.bank || '')}</span>
-      <span class="dr-right">
-        ${fmt$(s.balance)}
-        <span class="dr-sub">${(s.apy * 100).toFixed(2)}% APY</span>
-      </span>
-    </div>${metricsBar}`;
-  }).join('');
+
+  const n      = perf.dates.length;
+  const bench  = D.benchmark === 'SPY' ? 'S&P 500 (SPY)' : (D.benchmark || 'Benchmark');
+  const SERIES = [
+    { name: 'Portfolio', data: perf.portfolio, color: '#d9583f', width: 2 },
+    { name: bench,       data: perf.benchmark, color: '#b9b2a9', width: 1.6 },
+  ];
+  const PAD  = { l: 4, r: 52, t: 14, b: 26 };
+  const year = String(new Date(D.generated || Date.now()).getFullYear());
+  const ytd  = perf.dates.filter(d => d < year).length - 1;
+  // First visible index per timeframe; negative means nothing was owned that far back
+  const START = { '1M': n - 22, '3M': n - 64, '6M': n - 127, YTD: ytd < n - 1 ? ytd : -1, '1Y': n - 253, '2Y': n - 505, '5Y': n - 1261, All: 0 };
+
+  const at      = (data, i) => { const a = Math.floor(i), b = Math.min(a + 1, n - 1); return data[a] + (data[b] - data[a]) * (i - a); };
+  const change  = (s, i, from) => (s.data[i] / at(s.data, from) - 1) * 100;
+  const fmtDate = iso => new Date(iso + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  function domain(from) {
+    let lo = 0, hi = 0;
+    SERIES.forEach(s => { for (let i = Math.ceil(from); i < n; i++) { const v = change(s, i, from); lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    const pad = (hi - lo || 1) * 0.06;
+    return { lo: lo - pad, hi: hi + pad };
+  }
+  function niceTicks({ lo, hi }) {
+    const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
+    const ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(Math.abs(v) < step / 1e6 ? 0 : v);
+    return { ticks, digits: step < 1 ? 1 : 0 };
+  }
+
+  let W = 0, H = 0, ctx = null, cursor = null, reveal = 0, cancel = () => {};
+  let view = null, axis = null, activeStart = 0;
+
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    W = wrap.clientWidth; H = wrap.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    const { from, lo, hi } = view;
+    const x = i => PAD.l + (i - from) / (n - 1 - from) * (W - PAD.l - PAD.r);
+    const y = v => PAD.t + (hi - v) / (hi - lo) * (H - PAD.t - PAD.b);
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '11px ' + getComputedStyle(document.body).getPropertyValue('--font-mono');
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    axis.ticks.forEach(v => {
+      const py = Math.round(y(v)) + 0.5;
+      if (py < PAD.t - 2 || py > H - PAD.b + 2) return;
+      ctx.strokeStyle = v === 0 ? 'rgba(170,163,154,0.45)' : 'rgba(170,163,154,0.13)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PAD.l, py); ctx.lineTo(W - PAD.r, py); ctx.stroke();
+      ctx.fillStyle = '#aaa39a';
+      ctx.fillText((v > 0 ? '+' : '') + v.toFixed(axis.digits) + '%', W - PAD.r + 8, py);
+    });
+
+    const count = W < 520 ? 3 : 5, first = Math.ceil(from), months = n - 1 - first > 130;
+    ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#aaa39a';
+    for (let k = 0; k < count; k++) {
+      const i = Math.round(first + (n - 1 - first) * k / (count - 1));
+      ctx.textAlign = k === 0 ? 'left' : k === count - 1 ? 'right' : 'center';
+      ctx.fillText(new Date(perf.dates[i] + 'T12:00').toLocaleDateString('en-US', months ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }), x(i), H - 6);
+    }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, PAD.l + (W - PAD.l - PAD.r) * reveal + (reveal === 1 ? 8 : 0), H); ctx.clip();
+    [...SERIES].reverse().forEach(s => {
+      ctx.beginPath(); ctx.moveTo(x(from), y(0));
+      for (let i = Math.floor(from) + 1; i < n; i++) ctx.lineTo(x(i), y(change(s, i, from)));
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width; ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.stroke();
+      if (s === SERIES[0]) {
+        ctx.lineTo(x(n - 1), H - PAD.b); ctx.lineTo(x(from), H - PAD.b); ctx.closePath();
+        const g = ctx.createLinearGradient(0, PAD.t, 0, H - PAD.b);
+        g.addColorStop(0, 'rgba(217,88,63,0.20)'); g.addColorStop(1, 'rgba(217,88,63,0)');
+        ctx.fillStyle = g; ctx.fill();
+      }
+    });
+    ctx.restore();
+
+    const mark = cursor ?? (reveal === 1 ? n - 1 : null);
+    if (mark === null) return;
+    if (cursor !== null) {
+      ctx.strokeStyle = 'rgba(230,225,220,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(Math.round(x(mark)) + 0.5, PAD.t); ctx.lineTo(Math.round(x(mark)) + 0.5, H - PAD.b); ctx.stroke();
+    }
+    [...SERIES].reverse().forEach(s => {
+      const px = x(mark), py = y(change(s, mark, from));
+      cvDot(ctx, px, py, 6, '#0a0a0a'); cvDot(ctx, px, py, 4, s.color);
+    });
+  }
+
+  function readout() {
+    const i = cursor ?? n - 1;
+    const [p, b] = SERIES.map(s => change(s, i, activeStart));
+    legend.innerHTML = SERIES.map((s, k) =>
+      `<span><i class="perf-key" style="background:${s.color}"></i>${escapeHTML(s.name)}<b class="${signClass([p, b][k])}">${fmtPct([p, b][k])}</b></span>`).join('') +
+      `<span>Difference<b class="${signClass(p - b)}">${(p - b >= 0 ? '+' : '') + (p - b).toFixed(2)} pts</b></span>` +
+      `<span id="perf-date">${fmtDate(perf.dates[activeStart])} – ${fmtDate(perf.dates[i])}</span>`;
+    wrap.setAttribute('aria-label', `Since ${fmtDate(perf.dates[activeStart])}: portfolio ${fmtPct(p)}, ${bench} ${fmtPct(b)} as of ${fmtDate(perf.dates[i])}. Use arrow keys to move.`);
+  }
+
+  // Zooms from the current window to the next one; every frame plots real closes.
+  function show(tf) {
+    cancel();
+    activeStart = START[tf]; cursor = null;
+    const to = { from: activeStart, ...domain(activeStart) };
+    const was = view || to, booting = !view;
+    axis = niceTicks(to);
+    readout();
+    cancel = tween(booting ? 1400 : 650, e => {
+      view   = Object.fromEntries(['from', 'lo', 'hi'].map(k => [k, was[k] + (to[k] - was[k]) * e]));
+      reveal = booting ? e : 1;
+      draw();
+    });
+    selectTimeframe(bar, tf);
+  }
+  function setCursor(i) {
+    cursor = i === null ? null : Math.max(activeStart, Math.min(n - 1, i));
+    readout(); draw();
+  }
+
+  bar.innerHTML = timeframeButtons(Object.keys(START), null, tf => START[tf] < 0);
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) show(b.dataset.tf); });
+
+  wrap.addEventListener('pointermove', e => {
+    const px = e.clientX - wrap.getBoundingClientRect().left - PAD.l;
+    setCursor(Math.round(activeStart + px / (W - PAD.l - PAD.r) * (n - 1 - activeStart)));
+  });
+  wrap.addEventListener('pointerleave', () => setCursor(null));
+  wrap.addEventListener('blur', () => setCursor(null));
+  wrap.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (e.key === 'Escape') setCursor(null);
+    if (!step) return;
+    e.preventDefault();
+    setCursor((cursor ?? n - 1) + step * (e.shiftKey ? 10 : 1));
+  });
+  new ResizeObserver(() => { fit(); if (view) draw(); }).observe(wrap);
+
+  document.getElementById('perf-note').textContent =
+    'Each holding counts from the day you bought it. Deposits are not gains.' +
+    (D.not_counted.length ? ` Not counted: ${D.not_counted.join(', ')} (no longer held).` : '');
+  fit();
+  show(START['1Y'] >= 0 ? '1Y' : 'All');
 }
 
-function scheduleFlicker(el) {
-  if (REDUCED) return;
-  const delay = 8000 + Math.random() * 8000;
-  setTimeout(() => {
-    el.style.opacity = '0.3';
-    setTimeout(() => { el.style.opacity = ''; scheduleFlicker(el); }, 55);
-  }, delay);
+/* Decorative scrolling chart in the header; it plots no real data */
+function initHeaderChart() {
+  const canvas = document.getElementById('header-viz');
+  const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  const TOP = H * 0.16, BOTTOM = H * 0.84, SPAN = 44, STEP = Math.max(3, W / 64);
+  const RUST = '217,88,63';
+  const portfolio = u => 0.5 + 0.18 * Math.sin(u * 0.15) + 0.10 * Math.sin(u * 0.37 + 1.3) + 0.06 * Math.sin(u * 0.8 + 2.1);
+  const benchmark = u => 0.5 + 0.12 * Math.sin(u * 0.13 + 0.5) + 0.05 * Math.sin(u * 0.3 + 0.7);
+
+  function trace(points) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  }
+  function line(points, color, width) {
+    trace(points);
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function draw(t) {
+    const y      = (f, x) => BOTTOM - f(x / W * SPAN + t * 1.5) * (BOTTOM - TOP);
+    const points = f => Array.from({ length: Math.floor(W / STEP) + 1 }, (_, k) => [k * STEP, y(f, k * STEP)]);
+
+    ctx.clearRect(0, 0, W, H);
+    for (let x = 0; x <= W; x += W / 8) line([[x, 0], [x, H]], 'rgba(40,40,40,0.85)', 1);
+    for (let v = 0; v <= H; v += H / 8) line([[0, v], [W, v]], 'rgba(40,40,40,0.85)', 1);
+
+    ctx.setLineDash([4, 4]);
+    line(points(benchmark), 'rgba(146,140,132,0.40)', 1.1);
+    ctx.setLineDash([]);
+
+    const path = points(portfolio), fill = ctx.createLinearGradient(0, TOP, 0, BOTTOM);
+    fill.addColorStop(0, `rgba(${RUST},0.32)`); fill.addColorStop(1, `rgba(${RUST},0)`);
+    trace([[0, BOTTOM], ...path, [path[path.length - 1][0], BOTTOM]]);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    ctx.lineJoin = 'round';
+    line(path, `rgba(${RUST},0.18)`, 4);
+    line(path, `rgba(${RUST},0.92)`, 1.8);
+
+    const x = W * 0.88, v = y(portfolio, x);
+    cvGlow(ctx, x, v, 10, RUST, 0.5); cvRing(ctx, x, v, 6, 'rgba(230,225,220,0.35)'); cvDot(ctx, x, v, 2.8, '#e6e1dc');
+  }
+
+  if (REDUCED) { draw(-0.9); return; }
+  let t = 0;
+  Loop.add(canvas, dt => { t += 0.66 * dt; draw(t); });
 }
-
-// Ported from the Vedra Research portfolio site (drawEquity scene), recolored to
-// the dashboard's rust palette. Self-contained so it can't collide with the 3D loops.
-(function(){
-  var cv = document.getElementById('header-viz');
-  if (!cv) return;
-  var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
-  var GOLD = '160,56,40', GREY = '146,140,132', BONE = '#e6e1dc', BONE_RGB = '230,225,220';
-
-  function grid(ctx,W,H){
-    ctx.strokeStyle='rgba(40,40,40,0.85)'; ctx.lineWidth=1;
-    for(var x=0;x<=W;x+=W/8){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-    for(var y=0;y<=H;y+=H/8){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-  }
-  function fPort(x){return 0.5+0.18*Math.sin(x*0.15)+0.10*Math.sin(x*0.37+1.3)+0.06*Math.sin(x*0.8+2.1);}
-  function fBench(x){return 0.5+0.12*Math.sin(x*0.13+0.5)+0.05*Math.sin(x*0.3+0.7);}
-  function drawEquity(ctx,W,H,t){
-    grid(ctx,W,H);
-    var topY=H*0.16,botY=H*0.84;
-    function mapY(v){return botY-v*(botY-topY);}
-    var span=44, scroll=t*1.5, step=Math.max(3,W/64);
-    ctx.setLineDash([4,4]);ctx.beginPath();
-    for(var px=0;px<=W;px+=step){var u=px/W,s=u*span+scroll,y=mapY(fBench(s));if(px===0)ctx.moveTo(px,y);else ctx.lineTo(px,y);}
-    ctx.strokeStyle='rgba('+GREY+',0.40)';ctx.lineWidth=1.1;ctx.stroke();ctx.setLineDash([]);
-    var path=[];
-    for(var p2=0;p2<=W;p2+=step){var u2=p2/W,s2=u2*span+scroll;path.push({x:p2,y:mapY(fPort(s2))});}
-    var grad=ctx.createLinearGradient(0,topY,0,botY);
-    grad.addColorStop(0,'rgba('+GOLD+',0.32)');grad.addColorStop(1,'rgba('+GOLD+',0)');
-    ctx.beginPath();ctx.moveTo(path[0].x,botY);
-    for(var i=0;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);
-    ctx.lineTo(path[path.length-1].x,botY);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
-    ctx.beginPath();for(var j=0;j<path.length;j++){if(j===0)ctx.moveTo(path[j].x,path[j].y);else ctx.lineTo(path[j].x,path[j].y);}
-    ctx.strokeStyle='rgba('+GOLD+',0.18)';ctx.lineWidth=4;ctx.lineJoin='round';ctx.stroke();
-    ctx.beginPath();for(var k=0;k<path.length;k++){if(k===0)ctx.moveTo(path[k].x,path[k].y);else ctx.lineTo(path[k].x,path[k].y);}
-    ctx.strokeStyle='rgba('+GOLD+',0.92)';ctx.lineWidth=1.8;ctx.stroke();
-    var mx=W*0.88, my=mapY(fPort((mx/W)*span+scroll));
-    cvGlow(ctx,mx,my,10,GOLD,0.5);cvRing(ctx,mx,my,6,'rgba('+BONE_RGB+',0.35)'); cvDot(ctx,mx,my,2.8,BONE);
-  }
-
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    ctx.clearRect(0,0,W,H); drawEquity(ctx,W,H,-0.9); return;
-  }
-  var t=0;
-  (function loop(){
-    t+=0.011;
-    ctx.clearRect(0,0,W,H); drawEquity(ctx,W,H,t);
-    requestAnimationFrame(loop);
-  })();
-})();
 
 function renderHeader() {
   typeWriter(document.getElementById('header-title'), 'VERO', 14);
 
-  const gainEl = document.getElementById('header-gain');
-  const pct    = T.total_gain_pct || 0;
-  gainEl.textContent = fmtPct(pct);
-  gainEl.style.color = pct >= 0 ? 'var(--tan)' : 'var(--neg)';
-  scheduleFlicker(gainEl);
-
-  if (D.generated) {
-    document.getElementById('status-dot').classList.add('live');
-    document.getElementById('status-label').textContent = 'LIVE';
-  }
-
-  const generatedMs = D.generated ? new Date(D.generated).getTime() : null;
-  const stalenessEl = document.getElementById('header-staleness');
-  const updateStaleness = () => {
-    if (!generatedMs) { stalenessEl.textContent = ''; return; }
-    const mins  = Math.floor((Date.now() - generatedMs) / 60000);
-    const label = mins < 1  ? 'data: just now'
-                : mins < 60 ? `data: ${mins}m ago`
-                : `data: ${Math.floor(mins / 60)}h ${mins % 60}m ago`;
-    stalenessEl.textContent = label;
-    stalenessEl.className   = mins >= 60 ? 'old' : mins >= 15 ? 'stale' : '';
+  const status = document.getElementById('header-status');
+  const age    = document.getElementById('header-staleness');
+  const refresh = () => {
+    if (D.demo) {
+      document.getElementById('status-label').textContent = 'DEMO DATA';
+      age.textContent = 'Invented numbers';
+      return;
+    }
+    if (!D.generated) return;
+    const mins  = Math.max(0, Math.floor((Date.now() - new Date(D.generated)) / 60000));
+    const stale = mins >= 60;
+    status.classList.toggle('stale', stale);
+    document.getElementById('status-dot').classList.toggle('live', !stale);
+    document.getElementById('status-label').textContent = stale ? 'STALE' : 'LIVE';
+    age.textContent = 'Updated ' + (mins < 1 ? 'just now' : mins < 60 ? `${mins}m ago`
+      : mins < 1440 ? `${Math.floor(mins / 60)}h ago` : `${Math.floor(mins / 1440)}d ago`);
   };
-  updateStaleness();
-  setInterval(updateStaleness, 60000);
+  refresh();
+  setInterval(refresh, 60000);
 
   const tickTime = () => {
     document.getElementById('header-time').textContent =
-      new Date().toLocaleTimeString('en-US', { hour12: false });
+      new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   };
   tickTime();
   setInterval(tickTime, 60000);
@@ -1723,34 +1928,12 @@ function renderHeader() {
 
 const WL_W = 220, WL_H = 48;
 
-/* One shared rAF loop drives the ambient chart effects (end-dot pings, the analysis
-   scan beam). Canvases that are detached, offscreen, or mid draw-in are skipped. */
-const _sparkLive = new Map();   // canvas -> tick(now)
-let   _sparkLoopOn = false, _sparkSeq = 0;
-const _sparkIO = 'IntersectionObserver' in window
-  ? new IntersectionObserver(es => es.forEach(e => { e.target._onScreen = e.isIntersecting; }))
-  : null;
-
-function _sparkRegister(canvas, tick) {
-  if (REDUCED) return;
-  if (!_sparkLive.has(canvas) && _sparkIO) _sparkIO.observe(canvas);
-  _sparkLive.set(canvas, tick);
-  if (!_sparkLoopOn) { _sparkLoopOn = true; requestAnimationFrame(_sparkLoop); }
-}
-function _sparkLoop(now) {
-  requestAnimationFrame(_sparkLoop);
-  if (document.hidden) return;
-  _sparkLive.forEach((tick, c) => {
-    if (!c.isConnected) { _sparkLive.delete(c); if (_sparkIO) _sparkIO.unobserve(c); return; }
-    if (c._onScreen === false) return;
-    tick(now);
-  });
-}
+let _sparkSeq = 0;   // staggers the end-dot pings so rows ripple
 
 function drawSparkline(canvas, prices, w, h, opts = {}) {
   // Bumping the generation cancels any draw-in still running on this canvas
   const gen = canvas._sparkGen = (canvas._sparkGen || 0) + 1;
-  _sparkLive.delete(canvas);
+  Loop.remove(canvas);
 
   const W   = w || WL_W, H = h || WL_H;
   const dpr = window.devicePixelRatio || 1;
@@ -1762,6 +1945,8 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
   if (!prices || prices.length < 2) {
     ctx.strokeStyle = 'rgba(104,104,104,0.25)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+    ctx.fillStyle = '#aaa39a'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Not enough history', W / 2, H / 2 - 8);
     return null;
   }
 
@@ -1773,22 +1958,15 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
   const xp  = i => (i / (n - 1)) * (W - PAD_R);
   const yp  = v => H - PAD - ((v - min) / rng) * (H - PAD * 2);
   const up  = prices[n - 1] >= prices[0];
-  const GLOW_RGB = up ? '160,56,40' : '182,85,72';
+  const GLOW_RGB = up ? '111,207,155' : '236,122,104';
 
   function makeGrads() {
     const lg = ctx.createLinearGradient(0, 0, W, 0);
-    if (up) {
-      lg.addColorStop(0,    '#d8d0c8');
-      lg.addColorStop(0.45, '#787878');
-      lg.addColorStop(1,    OXIDE);
-    } else {
-      lg.addColorStop(0,    '#b65548');
-      lg.addColorStop(0.45, '#8b4a3a');
-      lg.addColorStop(1,    OXIDE);
-    }
+    lg.addColorStop(0, `rgba(${GLOW_RGB},0.5)`);
+    lg.addColorStop(1, `rgb(${GLOW_RGB})`);
     const fg = ctx.createLinearGradient(0, 0, 0, H);
-    fg.addColorStop(0, up ? 'rgba(76,7,1,0.30)' : 'rgba(182,85,72,0.22)');
-    fg.addColorStop(1, up ? 'rgba(76,7,1,0)'    : 'rgba(182,85,72,0)');
+    fg.addColorStop(0, `rgba(${GLOW_RGB},0.14)`);
+    fg.addColorStop(1, `rgba(${GLOW_RGB},0)`);
     return { lg, fg };
   }
 
@@ -1807,7 +1985,6 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
 
   function seg(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
 
-  // Analysis-chart HUD: minor grid, bottom ruler, corner brackets
   function drawHudFrame() {
     ctx.save();
     ctx.lineWidth = 1;
@@ -1834,20 +2011,18 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
 
     if (hud) drawHudFrame();
 
-    // Min/mid/max gridlines with price labels (analysis chart only)
     if (opts.grid) {
-      ctx.font = '10px "Courier New", monospace';
+      ctx.font = '11px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'right';
       [max, (min + max) / 2, min].forEach(v => {
         const y = Math.round(yp(v)) + 0.5;
         ctx.strokeStyle = 'rgba(146,140,132,0.14)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-        ctx.fillStyle = 'rgba(146,140,132,0.55)';
+        ctx.fillStyle = '#aaa39a';
         ctx.fillText('$' + v.toFixed(2), W - 4, v === max ? y + 11 : y - 4);
       });
     }
 
-    // Dashed baseline at the period open
     if (!muted) {
       const by = Math.round(yp(prices[0])) + 0.5;
       ctx.save();
@@ -1865,7 +2040,6 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
 
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
-    // Holographic stroke: wide halo → core line → hairline highlight
     ctx.beginPath(); tracePath(c, head);
     ctx.strokeStyle = `rgba(${GLOW_RGB},${muted ? 0.14 : 0.20})`;
     ctx.lineWidth   = muted ? 3.5 : 6;
@@ -1873,7 +2047,7 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
 
     ctx.save();
     ctx.shadowBlur = muted ? 3 : 8;
-    ctx.shadowColor = up ? 'rgba(76,7,1,0.85)' : 'rgba(182,85,72,0.6)';
+    ctx.shadowColor = `rgba(${GLOW_RGB},0.35)`;
     ctx.beginPath(); tracePath(c, head);
     ctx.strokeStyle = lg; ctx.lineWidth = muted ? 1.4 : 1.8;
     ctx.stroke(); ctx.restore();
@@ -1884,7 +2058,6 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
       ctx.stroke();
     }
 
-    // End-dot marker on the latest price, once fully revealed
     if (c === n && !head) {
       const ex = xp(n - 1), ey = yp(prices[n - 1]);
       if (muted) {
@@ -1897,7 +2070,6 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
     }
   }
 
-  // Scan head: glowing write-point with a vertical beam and a short trailing wash
   function drawHead(hx, hy) {
     if (muted) {
       cvGlow(ctx, hx, hy, 5, '230,225,220', 0.6);
@@ -1932,7 +2104,7 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
     return yp(prices[i0] + (prices[i1] - prices[i0]) * fr);
   }
 
-  function ambientTick(now) {
+  function ambientTick(_dt, now) {
     if (canvas._sparkGen !== gen) return;
     const lt    = now - tBase;
     const pLocal = (lt + pingOffset) % PING_PERIOD;
@@ -1974,7 +2146,7 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
   if (!animate) {
     drawStatic(n);
     tBase = performance.now();
-    _sparkRegister(canvas, ambientTick);
+    if (!REDUCED) Loop.add(canvas, ambientTick);
     return mappers;
   }
 
@@ -1987,9 +2159,8 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
     const i0 = Math.floor(f);
     if (t >= 1 || i0 >= n - 1) {
       drawStatic(n);
-      // Lock-on: the first ping fires as the line lands
       tBase = performance.now() - (PING_PERIOD - pingOffset) % PING_PERIOD;
-      _sparkRegister(canvas, ambientTick);
+      if (!REDUCED) Loop.add(canvas, ambientTick);
       return;
     }
     const fr = f - i0;
@@ -2005,35 +2176,36 @@ function drawSparkline(canvas, prices, w, h, opts = {}) {
   return mappers;
 }
 
-let activeTF = '1W';
+const TIMEFRAMES = ['1W', '1M', '3M', '6M', 'YTD', '2Y', '5Y'];
+let activeTF = '1M';
 const SIGNAL_ICON = { BULLISH: '▲', BEARISH: '▼', NEUTRAL: '~' };
 
 function drawAllSparklines(animate) {
-  (D.watchlist || []).forEach((w, i) => {
+  D.watchlist.forEach((w, i) => {
     const canvas = document.getElementById(`wl-canvas-${i}`);
-    if (canvas) drawSparkline(canvas, (w.history || {})[activeTF] || [], undefined, undefined, { animate });
+    if (canvas) drawSparkline(canvas, w.history[activeTF] || [], undefined, undefined, { animate });
   });
 }
 
 function renderWatchlist() {
   const container = document.getElementById('watchlist-rows');
-  const watchlist = D.watchlist || [];
+  const watchlist = D.watchlist;
   if (!watchlist.length) {
-    container.innerHTML = `<div class="wl-empty">Add tickers to WATCHLIST in config.py to see live signals here.</div>`;
+    container.innerHTML = `<div class="wl-empty">Follow a company here with: portfolio watch add TICKER</div>`;
     return;
   }
   container.innerHTML = watchlist.map((w, i) => `
     <div class="wl-row" data-ticker="${escapeHTML(w.ticker)}">
       <div>
-        <div class="wl-name" data-description="${escapeHTML(w.description || '')}" data-sector="${escapeHTML(w.sector || '')}">${escapeHTML(w.label)}</div>
+        <button class="wl-name" aria-expanded="false">${escapeHTML(w.label)}</button>
         <div class="wl-tick">${escapeHTML(w.ticker)}</div>
       </div>
       <div class="wl-price">${fmtPrice(w.price)}</div>
       <div>
-        <div class="wl-signal ${escapeHTML(w.signal)}">${SIGNAL_ICON[w.signal] || '~'} ${escapeHTML(w.signal)}</div>
+        <div class="wl-signal ${escapeHTML(w.signal)}">${SIGNAL_ICON[w.signal] || '~'} ${escapeHTML(w.signal[0] + w.signal.slice(1).toLowerCase())}</div>
         <div class="wl-reason">${escapeHTML(w.reason || '')}</div>
       </div>
-      <canvas class="wl-sparkline" id="wl-canvas-${i}"></canvas>
+      <canvas class="wl-sparkline" id="wl-canvas-${i}" role="img" aria-label="Price trend"></canvas>
     </div>
   `).join('');
   drawAllSparklines();
@@ -2046,7 +2218,8 @@ function _pctRet(prices) {
   if (!prices || prices.length < 2 || prices[0] === 0) return null;
   return (prices[prices.length - 1] - prices[0]) / prices[0] * 100;
 }
-function _annualVol(prices) {
+/* Observations per year come from the dates: about 252 for stocks, 365 for crypto */
+function _annualVol(prices, dates) {
   if (!prices || prices.length < 3) return null;
   const rets = [];
   for (let i = 1; i < prices.length; i++) {
@@ -2055,7 +2228,9 @@ function _annualVol(prices) {
   if (rets.length < 2) return null;
   const mu = rets.reduce((a, b) => a + b, 0) / rets.length;
   const v  = rets.reduce((a, r) => a + (r - mu) ** 2, 0) / (rets.length - 1);
-  return Math.sqrt(v * 252) * 100;
+  const span    = (new Date(dates[dates.length - 1]) - new Date(dates[0])) / 86400000;
+  const perYear = span > 0 ? (prices.length - 1) / span * 365.25 : 252;
+  return Math.sqrt(v * perYear) * 100;
 }
 function _maxDD(prices) {
   if (!prices || prices.length < 2) return null;
@@ -2068,26 +2243,10 @@ function _maxDD(prices) {
   return mdd;
 }
 
-// Approximate dates by spreading n points evenly across the timeframe's calendar
-// span (series are sampled, not one-point-per-weekday — walking back weekdays was
-// badly wrong for 2Y/5Y).
-const _TF_SPAN_DAYS = { '1W': 7, '1M': 30, '3M': 91, '6M': 182, '2Y': 730, '5Y': 1826 };
-function _estimateDates(n, tf) {
-  const now  = new Date();
-  let   span = _TF_SPAN_DAYS[tf];
-  if (!span) span = Math.max(1, Math.round((now - new Date(now.getFullYear(), 0, 1)) / 86400000)); // YTD
-  const fmt = span > 365
-    ? { month: 'short', day: 'numeric', year: '2-digit' }
-    : { month: 'short', day: 'numeric' };
-  const dates = [];
-  for (let i = 0; i < n; i++) {
-    const back = n > 1 ? span * (1 - i / (n - 1)) : 0;
-    dates.push(new Date(now.getTime() - back * 86400000).toLocaleDateString('en-US', fmt));
-  }
-  return dates;
-}
+/* Every window is a suffix of the ticker's date list */
+function windowDates(w, prices) { return w.dates.slice(-prices.length); }
 
-function _attachChartTooltip(wrap, prices, W, map, tf) {
+function _attachChartTooltip(wrap, prices, W, map, isoDates) {
   function el(cls, html) {
     let e = wrap.querySelector('.' + cls);
     if (!e) {
@@ -2103,7 +2262,6 @@ function _attachChartTooltip(wrap, prices, W, map, tf) {
   const hhair = el('an-hair-h');
   const tagY  = el('an-tag-y');
   const tagX  = el('an-tag-x');
-  // Targeting reticle: corner brackets around a center pip
   const snap  = el('an-snap',
     '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' +
     '<path d="M1 6V1H6M14 1H19V6M19 14V19H14M6 19H1V14" fill="none" stroke="#e6e1dc" stroke-width="1.3"/>' +
@@ -2111,11 +2269,11 @@ function _attachChartTooltip(wrap, prices, W, map, tf) {
   const parts = [tip, hair, hhair, tagY, tagX, snap];
 
   const n     = prices.length;
-  const dates = _estimateDates(n, tf);
+  const dates = isoDates.map(d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
   const open  = prices[0];
 
-  wrap._anMove && wrap.removeEventListener('mousemove', wrap._anMove);
-  wrap._anLeave && wrap.removeEventListener('mouseleave', wrap._anLeave);
+  wrap._anMove && wrap.removeEventListener('pointermove', wrap._anMove);
+  wrap._anLeave && wrap.removeEventListener('pointerleave', wrap._anLeave);
 
   wrap._anMove = function(e) {
     const rect = wrap.getBoundingClientRect();
@@ -2125,9 +2283,8 @@ function _attachChartTooltip(wrap, prices, W, map, tf) {
     const px   = map.xp(idx);
     const py   = map.yp(prices[idx]);
     const chg  = open ? (prices[idx] - open) / open * 100 : null;
-    tip.innerHTML = `<span class="an-tip-k">Δ OPEN</span> ` +
-      (chg == null ? '—' : `<span style="color:${chg >= 0 ? 'var(--tan)' : 'var(--neg)'}">${(chg >= 0 ? '+' : '') + chg.toFixed(2)}%</span>`) +
-      `<span class="an-tip-k"> · PT ${String(idx + 1).padStart(3, '0')}/${n}</span>`;
+    tip.innerHTML = `<span class="an-tip-k">Change</span> ` +
+      (chg == null ? '—' : `<span style="color:${chg >= 0 ? 'var(--pos)' : 'var(--neg)'}">${(chg >= 0 ? '+' : '') + chg.toFixed(2)}%</span>`);
     const tipW     = tip.offsetWidth || 150;
     tip.style.left = (px + 16 + tipW > W - 70 ? px - tipW - 16 : px + 16) + 'px';
     tip.style.top  = Math.max(4, Math.min(py - 34, wrap.clientHeight - 30)) + 'px';
@@ -2145,11 +2302,12 @@ function _attachChartTooltip(wrap, prices, W, map, tf) {
   wrap._anLeave = function() {
     parts.forEach(p => p.classList.remove('on'));
   };
-  wrap.addEventListener('mousemove', wrap._anMove);
-  wrap.addEventListener('mouseleave', wrap._anLeave);
+  wrap.addEventListener('pointermove', wrap._anMove);
+  wrap.addEventListener('pointerleave', wrap._anLeave);
 }
 
-function _drawAnalysisChart(prices, animate) {
+function _drawAnalysisChart(w, animate) {
+  const prices = w.history[activeAnalysisTF] || [];
   requestAnimationFrame(() => {
     const wrap = document.getElementById('an-chart-wrap');
     const c    = document.getElementById('an-chart');
@@ -2157,18 +2315,17 @@ function _drawAnalysisChart(prices, animate) {
     const W   = wrap.clientWidth || 800;
     const map = drawSparkline(c, prices, W, wrap.clientHeight || 140, { grid: true, animate });
     if (map) {
-      _attachChartTooltip(wrap, prices, W, map, activeAnalysisTF);
+      _attachChartTooltip(wrap, prices, W, map, windowDates(w, prices));
     } else if (wrap._anMove) {
-      wrap.removeEventListener('mousemove', wrap._anMove);
-      wrap.removeEventListener('mouseleave', wrap._anLeave);
+      wrap.removeEventListener('pointermove', wrap._anMove);
+      wrap.removeEventListener('pointerleave', wrap._anLeave);
       wrap._anMove = wrap._anLeave = null;
     }
   });
 }
 
 function renderAnalysisPanel(w) {
-  const h        = w.history || {};
-  const TFS      = ['1W', '1M', '3M', '6M', 'YTD', '2Y', '5Y'];
+  const h        = w.history;
   const longHist = [h['5Y'], h['2Y'], h.YTD, h['6M']].find(s => s && s.length > 5) || [];
 
   const METRICS = [
@@ -2179,8 +2336,8 @@ function renderAnalysisPanel(w) {
     { label: 'YTD', val: _pctRet(h.YTD    || []) },
     { label: '2Y',  val: _pctRet(h['2Y']  || []) },
     { label: '5Y',  val: _pctRet(h['5Y']  || []) },
-    { label: 'VOL', val: _annualVol(longHist), isVol: true },
-    { label: 'MDD', val: _maxDD(longHist),     isMdd: true },
+    { label: 'Volatility', val: _annualVol(longHist, windowDates(w, longHist)), isVol: true },
+    { label: 'Max fall', val: _maxDD(longHist),     isMdd: true },
   ];
 
   function metricHTML(m) {
@@ -2198,7 +2355,7 @@ function renderAnalysisPanel(w) {
     return `<div class="an-metric"><span class="an-m-label">${m.label}</span><span class="an-m-val ${cls}">${text}</span></div>`;
   }
 
-  const a = w.analysis || {};
+  const a = w.analysis;
   const claudeRows = [
     { k: 'Thesis', v: a.thesis, cls: 'an-c-thesis' },
     { k: 'Bull',   v: a.bull,   cls: 'an-c-bull' },
@@ -2218,66 +2375,56 @@ function renderAnalysisPanel(w) {
         </div>`).join('')}
     </div>` : '';
 
-  document.getElementById('analysis-hint').textContent = '';
   document.getElementById('analysis-content').innerHTML = `
     <div class="an-header">
       <span class="an-ticker">${escapeHTML(w.ticker)}</span>
       <span class="an-label">${escapeHTML(w.label)}</span>
       ${w.sector ? `<span class="an-sector">${escapeHTML(w.sector)}</span>` : ''}
-      <div class="an-tf-bar">${TFS.map(t => `<button class="wl-tf${t === activeAnalysisTF ? ' active' : ''}" data-an-tf="${t}">${t}</button>`).join('')}</div>
+      <div class="an-tf-bar" role="group" aria-label="Analysis timeframe">${timeframeButtons(TIMEFRAMES, activeAnalysisTF)}</div>
     </div>
     <div id="an-chart-wrap"><canvas id="an-chart"></canvas></div>
     <div class="an-metrics">${METRICS.map(metricHTML).join('')}</div>
     ${claudeHTML}
     ${w.description ? `<p class="an-desc">${escapeHTML(w.description)}</p>` : ''}
   `;
-  _drawAnalysisChart((h[activeAnalysisTF] || h.YTD || h['6M'] || []));
+  _drawAnalysisChart(w);
 }
 
 function clearAnalysisPanel() {
   activeAnalysisTicker = null;
-  document.getElementById('analysis-hint').textContent = '';
   document.getElementById('analysis-content').innerHTML =
-    '<div class="an-empty">Click a company in the watchlist to view analysis.</div>';
+    '<div class="an-empty">Select a company in the watchlist to view its analysis.</div>';
 }
 
 (function init() {
+  initHeaderChart();
   renderHeader();
-
+  renderOverview();
+  renderRisk();
+  initPerformance();
 
   // Defer 3D init by one frame so layout dimensions are committed
-  let holdingMeshes = [], savingsMeshes = [];
+  const rings = { h: [], s: [] };
   requestAnimationFrame(() => {
-    const holdings = D.holdings || [];
-    const hColors  = holdings.map((h, i) => localStorage.getItem('color_h_' + h.ticker) || SLICE_COLORS[i % SLICE_COLORS.length]);
-    holdingMeshes  = build3DRing(
-      'chart-portfolio',
-      holdings.length ? holdings.map(h => h.ticker) : ['—'],
-      holdings.length ? holdings.map(h => h.value)  : [1],
-      T.portfolio_value || 0,
-      hColors,
-    ) || [];
-
-    const savings  = D.savings || [];
-    const sColors  = savings.map((s, i) => localStorage.getItem('color_s_' + s.name) || SLICE_COLORS[i % SLICE_COLORS.length]);
-    savingsMeshes  = build3DRing(
-      'chart-savings',
-      savings.length ? savings.map(s => s.name)    : ['—'],
-      savings.length ? savings.map(s => s.balance) : [1],
-      T.savings_total || 0,
-      sColors,
-    ) || [];
+    const ring = (id, names, values, total, colors) => {
+      const has = values.some(v => v > 0);
+      return build3DRing(id, has ? names : ['—'], has ? values : [1], total, has ? colors : ['#3a3633'], has) || [];
+    };
+    const holdings = D.holdings, savings = D.savings;
+    rings.h = ring('chart-portfolio', holdings.map(h => h.ticker), holdings.map(h => h.value || 0), T.portfolio_value || 0, HOLDING_COLORS);
+    rings.s = ring('chart-savings',   savings.map(a => a.name),    savings.map(a => a.balance),     T.savings_total   || 0, SAVINGS_COLORS);
   });
 
   renderProgressBar('prog-portfolio', T.portfolio_value || 0, T.portfolio_goal || null, 'portfolio');
   renderProgressBar('prog-savings',   T.savings_total   || 0, T.savings_goal   || null, 'savings');
 
-  document.querySelector('.wl-tf-bar')?.addEventListener('click', e => {
+  const wlBar = document.getElementById('wl-tf');
+  wlBar.innerHTML = timeframeButtons(TIMEFRAMES, activeTF);
+  wlBar.addEventListener('click', e => {
     const btn = e.target.closest('.wl-tf');
     if (!btn) return;
-    document.querySelectorAll('.wl-tf').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
     activeTF = btn.dataset.tf;
+    selectTimeframe(wlBar, activeTF);
     drawAllSparklines();
   });
 
@@ -2293,8 +2440,8 @@ function clearAnalysisPanel() {
     canvasResizeT = setTimeout(() => {
       drawAllSparklines(false);
       drawHoldingSparklines(false);
-      const w = (D.watchlist || []).find(x => x.ticker === activeAnalysisTicker);
-      if (w) _drawAnalysisChart((w.history || {})[activeAnalysisTF] || [], false);
+      const w = D.watchlist.find(x => x.ticker === activeAnalysisTicker);
+      if (w) _drawAnalysisChart(w, false);
     }, 150);
   });
 
@@ -2304,6 +2451,7 @@ function clearAnalysisPanel() {
     btn?.addEventListener('click', () => {
       const open = list.classList.toggle('legend-open');
       btn.classList.toggle('active', open);
+      btn.setAttribute('aria-expanded', open);
     });
   });
 
@@ -2313,51 +2461,41 @@ function clearAnalysisPanel() {
       if (!sw) return;
       const row = sw.closest('[data-key]');
       if (!row) return;
-      const key   = row.dataset.key;
-      const color = sw.dataset.color;
-      localStorage.setItem('color_' + key, color);
-      row.querySelector('.dr-left').style.color = color;
-      row.querySelectorAll('.color-swatch').forEach(s =>
-        s.classList.toggle('active', s.dataset.color === color)
-      );
-      // Update the corresponding 3D ring slice
-      if (key.startsWith('h_')) {
-        const ticker = key.slice(2);
-        const idx = (D.holdings || []).findIndex(h => h.ticker === ticker);
-        if (idx >= 0 && holdingMeshes[idx]) applySliceColor(holdingMeshes[idx], color);
-      } else if (key.startsWith('s_')) {
-        const name = key.slice(2);
-        const idx = (D.savings || []).findIndex(s => s.name === name);
-        if (idx >= 0 && savingsMeshes[idx]) applySliceColor(savingsMeshes[idx], color);
-      }
+      const { key }   = row.dataset;
+      const { color } = sw.dataset;
+      store.set('color_' + key, color);
+      row.querySelector('.dr-key').style.background = color;
+      row.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b === sw));
+      const slice = rings[key[0]].find(m => m.userData.label === key.slice(2));
+      if (slice) applySliceColor(slice, color);
     });
   });
   clearAnalysisPanel();
 
   document.getElementById('watchlist-rows').addEventListener('click', e => {
-    const nameEl = e.target.closest('.wl-name');
-    if (!nameEl) return;
-    const ticker = nameEl.closest('.wl-row')?.dataset.ticker;
-    const w      = ticker && (D.watchlist || []).find(x => x.ticker === ticker);
+    const row = e.target.closest('.wl-row');
+    const w   = row && D.watchlist.find(x => x.ticker === row.dataset.ticker);
     if (!w) return;
-    document.querySelectorAll('.wl-name').forEach(n => n.classList.remove('active-analysis'));
-    if (activeAnalysisTicker === ticker) { clearAnalysisPanel(); return; }
-    nameEl.classList.add('active-analysis');
-    activeAnalysisTicker = ticker;
+    const open = activeAnalysisTicker !== w.ticker;
+    document.querySelectorAll('.wl-name').forEach(b => {
+      const on = open && row.contains(b);
+      b.classList.toggle('active-analysis', on);
+      b.setAttribute('aria-expanded', on);
+    });
+    if (!open) { clearAnalysisPanel(); return; }
+    activeAnalysisTicker = w.ticker;
     renderAnalysisPanel(w);
-    document.getElementById('analysis-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('analysis-panel').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
   });
 
   document.getElementById('analysis-panel').addEventListener('click', e => {
-    const btn = e.target.closest('[data-an-tf]');
+    const btn = e.target.closest('.an-tf-bar .wl-tf');
     if (!btn) return;
-    const w = (D.watchlist || []).find(x => x.ticker === activeAnalysisTicker);
+    const w = D.watchlist.find(x => x.ticker === activeAnalysisTicker);
     if (!w) return;
-    activeAnalysisTF = btn.dataset.anTf;
-    document.querySelectorAll('[data-an-tf]').forEach(b =>
-      b.classList.toggle('active', b.dataset.anTf === activeAnalysisTF)
-    );
-    _drawAnalysisChart((w.history || {})[activeAnalysisTF] || []);
+    activeAnalysisTF = btn.dataset.tf;
+    selectTimeframe(btn.parentElement, activeAnalysisTF);
+    _drawAnalysisChart(w);
   });
 
   const wlTip     = document.getElementById('wl-tooltip');
@@ -2368,8 +2506,8 @@ function clearAnalysisPanel() {
   document.getElementById('watchlist-rows').addEventListener('mouseover', e => {
     const nameEl = e.target.closest('.wl-name');
     if (!nameEl) return;
-    const desc   = nameEl.dataset.description || '';
-    const sector = nameEl.dataset.sector      || '';
+    const w = D.watchlist.find(x => x.ticker === nameEl.closest('.wl-row').dataset.ticker) || {};
+    const desc = w.description || '', sector = w.sector || '';
     if (!desc && !sector) return;
     ttSector.textContent = sector;
     ttSector.style.display = sector ? 'block' : 'none';

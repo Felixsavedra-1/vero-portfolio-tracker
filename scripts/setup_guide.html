@@ -1,0 +1,167 @@
+<!-- The public demo's welcome and setup window. build_demo_site.py inserts it and fills in {{INSTALL}} and {{REPO}}. -->
+<style>
+  html:has(#setup[open]) { overflow: hidden; }
+  #setup { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto;
+    color: #e6e1dc; background: #0c0b0b; border: 1px solid #35302d; border-radius: 4px;
+    font: 15px/1.55 var(--font-sans, system-ui, sans-serif); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8); }
+  #setup::backdrop { background: rgba(0, 0, 0, 0.68); }
+  #setup[open] { animation: setup-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes setup-in { from { opacity: 0; transform: translateY(14px); } }
+  #setup section { padding: 30px 32px 26px; }
+  #setup [hidden] { display: none !important; }
+  #setup h2 { margin: 0 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; outline: none; }
+  #setup p { margin: 0 0 14px; color: #b9b1a8; }
+  #setup a { color: #e6e1dc; }
+  #setup .eyebrow { margin-bottom: 10px; color: #aaa39a; font: 12px var(--font-mono, monospace); letter-spacing: 0.12em; text-transform: uppercase; }
+  #setup .help { margin: 18px 0 0; padding-left: 12px; border-left: 2px solid #35302d; font-size: 14px; }
+  #setup code, #setup pre { font: 13px/1.6 var(--font-mono, monospace); }
+  #setup p code { color: #e6e1dc; }
+  #setup .cmd { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 10px; padding: 11px 12px 11px 14px; background: #001419; border: 1px solid #1d3a43; border-radius: 4px; }
+  #setup .cmd code { flex: 1; min-width: 0; color: #e6e1dc; overflow-wrap: anywhere; }
+  #setup .cmd code::before { content: '❯ '; color: #5fd700; }
+  #setup pre { margin: 0 0 14px; padding: 12px 14px; white-space: pre-wrap; color: #839395; background: #001419; border: 1px solid #1d3a43; border-radius: 4px; }
+  #setup pre b { color: #e6e1dc; font-weight: 600; }
+  #setup button { min-height: 38px; padding: 8px 18px; color: #e6e1dc; background: none; border: 1px solid #4a4440; border-radius: 3px; font: 14px var(--font-sans, system-ui, sans-serif); cursor: pointer; }
+  #setup button:hover { border-color: #8c857d; }
+  #setup button.primary { color: #fff; background: #a83a28; border-color: #a83a28; }
+  #setup button.primary:hover { background: #bd4430; border-color: #bd4430; }
+  #setup .cmd button { min-height: 0; padding: 2px 10px; font: 12px/1.6 var(--font-mono, monospace); }
+  #setup .tabs { display: flex; gap: 6px; margin: 0 0 14px; }
+  #setup .tabs button { min-height: 34px; padding: 5px 14px; }
+  #setup .tabs [aria-pressed="true"] { border-color: #d9583f; background: rgba(217, 88, 63, 0.14); }
+  #setup .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  #setup nav { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 14px 32px; background: #0c0b0b; border-top: 1px solid #262220; }
+  #setup nav .spacer { flex: 1; }
+  #setup .close { position: absolute; top: 12px; right: 12px; min-height: 36px; width: 36px; padding: 0; border: 0; color: #aaa39a; font-size: 22px; line-height: 1; }
+  #setup .track { height: 3px; background: #262220; }
+  #setup .track i { display: block; width: 25%; height: 100%; background: #d9583f; transition: width 0.3s; }
+  #setup :not(h2):focus-visible, [data-setup]:focus-visible { outline: 2px solid #d9583f; outline-offset: 2px; }
+  @media (max-width: 560px) { #setup section { padding: 26px 20px 20px; } #setup nav { padding: 12px 20px; } }
+  @media (prefers-reduced-motion: reduce) { #setup[open] { animation: none; } #setup .track i { transition: none; } }
+</style>
+<dialog id="setup" aria-labelledby="setup-title">
+  <div class="track" hidden><i></i></div>
+  <section data-step="0">
+    <p class="eyebrow">Vedra Research</p>
+    <h2 tabindex="-1">Vero</h2>
+    <p>Your portfolio, in your terminal and in 3D.</p>
+    <p>You're looking at a sample. Every number here is invented.</p>
+    <div class="row"><button type="button" class="primary" data-go="1">Set up Vero</button><button type="button" data-close>Explore the demo</button></div>
+  </section>
+  <section data-step="1" hidden>
+    <p class="eyebrow">Step 1 of 4</p>
+    <h2 tabindex="-1">Get ready</h2>
+    <p class="phone" hidden><strong>You'll need a computer for this.</strong> Vero runs in a terminal, so open this page there when you're ready.</p>
+    <div class="tabs" role="group" aria-label="Your computer">
+      <button type="button" data-os="mac">Mac</button><button type="button" data-os="windows">Windows</button><button type="button" data-os="linux">Linux</button>
+    </div>
+    <div data-for="mac">
+      <p>Open <strong>Terminal</strong>: press Command and Space, type "Terminal", then press Return. These two commands install pipx, the tool that installs Vero.</p>
+      <div class="cmd"><code>brew install pipx</code></div>
+      <div class="cmd"><code>pipx ensurepath</code></div>
+      <p class="help">"brew: command not found"? Install <a href="https://brew.sh" target="_blank" rel="noopener">Homebrew</a> first, then try again.</p>
+    </div>
+    <div data-for="windows">
+      <p>Install <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a> (3.11 or newer) and <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">Git</a>. Then open <strong>PowerShell</strong> from the Start menu. These two commands install pipx, the tool that installs Vero.</p>
+      <div class="cmd"><code>py -m pip install --user pipx</code></div>
+      <div class="cmd"><code>py -m pipx ensurepath</code></div>
+      <p class="help">Vero hasn't been tested on Windows yet. If something breaks, please <a href="{{REPO}}/issues" target="_blank" rel="noopener">report it</a>.</p>
+    </div>
+    <div data-for="linux">
+      <p>Open a terminal. These two commands install pipx, the tool that installs Vero. This is for Ubuntu and Debian; on Fedora, use <code>dnf</code> instead of <code>apt</code>.</p>
+      <div class="cmd"><code>sudo apt install pipx git</code></div>
+      <div class="cmd"><code>pipx ensurepath</code></div>
+      <p class="help">Vero needs Python 3.11 or newer. Check yours with <code>python3 --version</code>.</p>
+    </div>
+  </section>
+  <section data-step="2" hidden>
+    <p class="eyebrow">Step 2 of 4</p>
+    <h2 tabindex="-1">Install Vero</h2>
+    <p>Close the terminal and open a new one, so it can find pipx. Then run:</p>
+    <div class="cmd"><code>{{INSTALL}}</code></div>
+    <p>It's free, and there's no account to create.</p>
+    <p class="help">"pipx: command not found"? The terminal is still the old one. Close every terminal window and open it again.</p>
+  </section>
+  <section data-step="3" hidden>
+    <p class="eyebrow">Step 3 of 4</p>
+    <h2 tabindex="-1">Add your investments</h2>
+    <p>Vero asks a few questions, one at a time. <strong>Your answers stay on your computer.</strong></p>
+    <div class="cmd"><code>portfolio init</code></div>
+    <pre>Ticker (e.g. AAPL): <b>AAPL</b>
+Shares: <b>10</b>
+Total paid, in dollars: <b>1500</b>
+Date bought, YYYY-MM-DD (blank for today): <b>2024-01-15</b></pre>
+    <p>Savings, a watchlist and goals are optional. Nothing is saved until you confirm at the end.</p>
+    <p class="help">Have a lot of holdings? <a href="{{REPO}}#details" target="_blank" rel="noopener">Import them from a CSV file</a> instead.</p>
+  </section>
+  <section data-step="4" hidden>
+    <p class="eyebrow">Step 4 of 4</p>
+    <h2 tabindex="-1">See your portfolio</h2>
+    <p>Run this whenever you want to check in:</p>
+    <div class="cmd"><code>brief</code></div>
+    <p>Your report prints in the terminal, then your own dashboard opens in the browser. It looks like this demo, with your numbers.</p>
+    <p>Bought or sold something? Record it, and Vero updates the rest:</p>
+    <div class="cmd"><code>portfolio buy AAPL 500</code></div>
+    <p class="help">Prices need an internet connection. Vero only records trades; it never places an order.</p>
+  </section>
+  <nav hidden><button type="button" data-back>Back</button><span class="spacer"></span><button type="button" class="primary" data-next>Next</button></nav>
+  <button type="button" class="close" data-close aria-label="Close">×</button>
+</dialog>
+<script>
+(() => {
+  const box = document.getElementById('setup'), $ = s => box.querySelector(s), $$ = s => [...box.querySelectorAll(s)];
+  const SEEN = 'vero-welcome-seen', LAST = 4;
+  let step = 0;
+
+  const show = n => {
+    step = n;
+    $$('section').forEach(s => {
+      s.hidden = +s.dataset.step !== n;
+      s.querySelector('h2').id = s.hidden ? '' : 'setup-title';
+    });
+    $('nav').hidden = $('.track').hidden = n === 0;
+    $('.track i').style.width = `${n / LAST * 100}%`;
+    $('[data-next]').textContent = n === LAST ? 'Done' : 'Next';
+    box.scrollTop = 0;
+    if (box.open) $('#setup-title').focus();
+  };
+  const open = n => { if (!box.open) box.showModal(); show(n); };
+
+  const pickOS = os => {
+    $$('[data-os]').forEach(b => b.setAttribute('aria-pressed', b.dataset.os === os));
+    $$('[data-for]').forEach(d => { d.hidden = d.dataset.for !== os; });
+  };
+  const agent = navigator.userAgent, phone = /Android|iPhone|iPad|Mobile/i.test(agent);
+  pickOS(/Windows/i.test(agent) ? 'windows' : /Linux|X11/i.test(agent) && !phone ? 'linux' : 'mac');
+  $('.phone').hidden = !phone;
+
+  $$('.cmd').forEach(row => {
+    const code = row.querySelector('code'), copy = document.createElement('button');
+    copy.type = 'button'; copy.textContent = 'Copy';
+    copy.setAttribute('aria-label', `Copy ${code.textContent}`);
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(code.textContent); copy.textContent = 'Copied'; }
+      catch { getSelection().selectAllChildren(code); copy.textContent = 'Selected'; }
+      setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+    });
+    row.append(copy);
+  });
+
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.os) pickOS(b.dataset.os);
+    else if (b.dataset.go) show(+b.dataset.go);
+    else if ('back' in b.dataset) show(step - 1);
+    else if ('next' in b.dataset && step < LAST) show(step + 1);
+    else if ('next' in b.dataset || 'close' in b.dataset) box.close();
+  });
+  box.addEventListener('close', () => { try { localStorage.setItem(SEEN, '1'); } catch {} });
+  // These are ordinary links to the README, so they still work without JavaScript.
+  document.querySelectorAll('[data-setup]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(1); }));
+
+  let seen = false;
+  try { seen = localStorage.getItem(SEEN) === '1'; } catch {}
+  if (!seen) open(0);
+})();
+</script>

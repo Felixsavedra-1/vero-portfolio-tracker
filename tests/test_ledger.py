@@ -9,13 +9,17 @@ from datetime import date
 
 import pytest
 
-from ledger import (
+from vero.ledger import (
+    LedgerError,
+    apply_trade,
+    new_trade,
+    save_ledger,
+    undo_last,
     Holding,
     SavingsAccount,
     Transaction,
     payment_dates,
     accrued_interest,
-    append_transaction,
     load_goals,
     load_holdings,
     load_savings,
@@ -142,26 +146,22 @@ class TestHoldingsIO:
 
 # ── Transactions I/O ────────────────────────────────────────────────────────────
 
+def _save(txn, path):
+    save_ledger({}, [txn], path.with_name('holdings.json'), path)
+
+
 class TestTransactionsIO:
-    def test_append_creates_file(self, tmp_path):
+    def test_save_creates_file(self, tmp_path):
         path = tmp_path / 'txns.json'
-        append_transaction(_txn(), path)
+        _save(_txn(), path)
         assert path.exists()
         data = json.loads(path.read_text())
         assert len(data) == 1
 
-    def test_append_accumulates(self, tmp_path):
-        path = tmp_path / 'txns.json'
-        append_transaction(_txn('AXP'), path)
-        append_transaction(_txn('IAU'), path)
-        data = json.loads(path.read_text())
-        assert len(data) == 2
-        assert data[1]['ticker'] == 'IAU'
-
     def test_atomic_write_no_tmp_left(self, tmp_path):
         path = tmp_path / 'txns.json'
-        append_transaction(_txn(), path)
-        assert not (tmp_path / 'txns.tmp').exists()
+        _save(_txn(), path)
+        assert not list(tmp_path.glob('*.tmp'))
 
     def test_load_missing_file_returns_empty(self, tmp_path):
         assert load_transactions(tmp_path / 'nope.json') == []
@@ -169,7 +169,7 @@ class TestTransactionsIO:
     def test_roundtrip_preserves_fields(self, tmp_path):
         path = tmp_path / 'txns.json'
         original = _txn('AXP', 'sell', 50.0, 250.0, realized_pnl=10.0)
-        append_transaction(original, path)
+        _save(original, path)
         loaded = load_transactions(path)
         assert len(loaded) == 1
         t = loaded[0]
@@ -191,20 +191,20 @@ class TestTransactionsIO:
 
     def test_creates_parent_directory(self, tmp_path):
         path = tmp_path / 'nested' / 'txns.json'
-        append_transaction(_txn(), path)
+        _save(_txn(), path)
         assert path.exists()
 
     def test_buy_realized_pnl_is_null(self, tmp_path):
         """BUY transactions must always store realized_pnl as None."""
         path = tmp_path / 'txns.json'
-        append_transaction(_txn(action='buy', realized_pnl=None), path)
+        _save(_txn(action='buy', realized_pnl=None), path)
         raw = json.loads(path.read_text())
         assert raw[0]['realized_pnl'] is None
 
     def test_sell_realized_pnl_stored(self, tmp_path):
         """SELL transactions must persist the realized_pnl dollar amount."""
         path = tmp_path / 'txns.json'
-        append_transaction(_txn(action='sell', realized_pnl=42.50), path)
+        _save(_txn(action='sell', realized_pnl=42.50), path)
         raw = json.loads(path.read_text())
         assert raw[0]['realized_pnl'] == pytest.approx(42.50)
 
@@ -324,3 +324,65 @@ class TestGoalsIO:
 
     def test_missing_file_returns_empty(self, tmp_path):
         assert load_goals(tmp_path / 'nope.json') == {}
+
+
+# ── apply_trade / undo_last / save_ledger ─────────────────────────────────────
+
+def _t(action, ticker, shares, dollars, day):
+    return new_trade(action, ticker, shares, dollars, f'{day}T12:00:00')
+
+
+def _book(*trades):
+    holdings = {}
+    for t in trades:
+        apply_trade(holdings, t, 'Name')
+    return holdings, list(trades)
+
+
+class TestTrades:
+    BUYS = ('buy', 'AXP', 2, 200, '2024-01-02'), ('buy', 'AXP', 1, 160, '2024-02-01')
+
+    @pytest.mark.parametrize('last', [
+        ('buy', 'AXP', 1, 50, '2023-01-01'),    # earlier than the others: moves first_purchase
+        ('buy', 'IAU', 1, 50, '2024-03-01'),    # opens a position
+        ('sell', 'AXP', 1, 150, '2024-03-01'),  # partial
+        ('sell', 'AXP', 3, 400, '2024-03-01'),  # closes the position
+    ])
+    def test_undo_restores_the_exact_state(self, last):
+        before, _        = _book(*(_t(*b) for b in self.BUYS))
+        holdings, trades = _book(*(_t(*b) for b in self.BUYS), _t(*last))
+        assert holdings != before
+        assert undo_last(holdings, trades, 'Name').ticker == last[1]
+        assert holdings == before and len(trades) == 2
+
+    def test_reopened_position_restores_its_own_start(self):
+        rounds = [('buy', 'AXP', 1, 10, '2020-01-01'), ('sell', 'AXP', 1, 12, '2021-01-01'),
+                  ('buy', 'AXP', 1, 20, '2022-01-01'), ('sell', 'AXP', 1, 25, '2023-01-01')]
+        holdings, trades = _book(*(_t(*r) for r in rounds))
+        undo_last(holdings, trades)
+        assert holdings['AXP'].start_date == '2022-01-01'
+
+    def test_undo_refuses_when_holdings_and_log_differ(self):
+        holdings, trades = _book(*(_t(*b) for b in self.BUYS))
+        holdings['AXP'].shares = 2.5
+        with pytest.raises(LedgerError, match='no longer matches'):
+            undo_last(holdings, trades)
+        assert holdings['AXP'].shares == 2.5 and len(trades) == 2
+
+    def test_undo_with_no_trades(self):
+        with pytest.raises(LedgerError, match='no trades'):
+            undo_last({}, [])
+
+    @pytest.mark.parametrize('shares', [0, -1, float('nan'), float('inf')])
+    def test_rejects_impossible_amounts(self, shares):
+        with pytest.raises(LedgerError):
+            _t('buy', 'AXP', shares, 10, '2024-01-01')
+
+    def test_failed_write_leaves_both_files_untouched(self, tmp_path):
+        h_path, blocked = tmp_path / 'h.json', tmp_path / 'file' / 't.json'
+        h_path.write_text('{}')
+        (tmp_path / 'file').write_text('not a folder')
+        holdings, trades = _book(_t(*self.BUYS[0]))
+        with pytest.raises(SystemExit):
+            save_ledger(holdings, trades, h_path, blocked)
+        assert h_path.read_text() == '{}'
