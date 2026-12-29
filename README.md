@@ -22,8 +22,6 @@
 
 ## Quick start
 
-Open the [live page](https://felixsavedra-1.github.io/vero-portfolio-tracker/), or install it yourself with [pipx](https://pipx.pypa.io/stable/installation/):
-
 ```bash
 pipx install git+https://github.com/Felixsavedra-1/vero-portfolio-tracker.git
 
