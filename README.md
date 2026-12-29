@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://felixsavedra-1.github.io/vero/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch.gif"><img src="docs/launch-light.gif" width="120" alt="Launch the live demo"></picture><br>
+  <a href="https://felixsavedra-1.github.io/vero/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch.gif"><img src="docs/launch-light.gif" width="102" alt="Launch the live demo"></picture><br>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/launch-text.svg"><img src="docs/launch-text-light.svg" width="220" alt="click to launch"></picture></a><br>
   <sub>live demo and setup guide</sub>
 </p>

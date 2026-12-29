@@ -25,7 +25,7 @@ from vero.demo import demo_closes, demo_payload  # noqa: E402
 DOCS   = Path(__file__).resolve().parents[1] / "docs"
 FPS    = 15
 FRAMES = 6 * FPS
-SIZE   = 256   # shown at 120, so sharp on high-density screens
+SIZE   = 256   # shown at 102, so sharp on high-density screens
 ANCHOR = "  // Boot timeline (seconds from first frame)"
 HOOK   = ("  if (containerId === 'chart-portfolio') window._ring = {scene, camera, renderer, coreGroup, bezel, "
           "parts: [groupA, bezel, groupB, groupC, coreGroup], groupA, groupB, groupC, gyros};\n")
