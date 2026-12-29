@@ -24,18 +24,34 @@ jobs:
       - run: mypy .
 
   install:
-    name: Install and demo (${{ matrix.os }}, Python ${{ matrix.python }})
-    runs-on: ${{ matrix.os }}
+    name: Install and demo (Linux, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python: ['3.11', '3.14']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: pipx install --python "$(which python)" .
+      - name: Run outside the checkout, as a new user would
+        working-directory: ${{ runner.temp }}
+        run: |
+          portfolio demo --no-open
+          portfolio show
+          brief --help
+
+  # Separate from `install` so a shortage of macOS runners cannot hold up the demo page.
+  install-macos:
+    name: Install and demo (macOS, Python 3.14)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
       - run: pipx install --python "$(which python)" .
       - name: Run outside the checkout, as a new user would
         working-directory: ${{ runner.temp }}
